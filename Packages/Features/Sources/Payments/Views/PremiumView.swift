@@ -6,9 +6,6 @@ public struct PremiumView: View {
     @State private var viewModel: PremiumViewModel
     public init(viewModel: PremiumViewModel) { _viewModel = State(initialValue: viewModel) }
 
-    private let features = ["AI đóng vai & gia sư AI không giới hạn", "Bộ từ & trò chơi tự tạo không giới hạn",
-                            "Đề thi thử IELTS · JLPT · HSK", "Tải bài, podcast để học offline", "Không quảng cáo"]
-
     public var body: some View {
         TNScreenWithFooter {
             HStack {
@@ -24,7 +21,7 @@ public struct PremiumView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 12) {
-                ForEach(features, id: \.self) { f in
+                ForEach(viewModel.benefits, id: \.self) { f in
                     HStack(spacing: 10) {
                         Image(.check).font(.system(size: 12, weight: .heavy)).foregroundStyle(TNColor.successInk).frame(width: 24, height: 24).background(TNColor.successTint, in: Circle())
                         Text(f).font(TNFont.ui(15))
@@ -49,7 +46,7 @@ public struct PremiumView: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(viewModel.selected == p.id ? TNColor.warning : TNColor.lineStrong, lineWidth: viewModel.selected == p.id ? 2 : 1))
                         .overlay(alignment: .topTrailing) {
                             if p.isBestValue {
-                                Text("Tiết kiệm nhất").font(TNFont.ui(11, .bold)).foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 2)
+                                Text(p.badge ?? "").font(TNFont.ui(11, .bold)).foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 2)
                                     .background(TNColor.warning, in: RoundedRectangle(cornerRadius: 8)).offset(x: -12, y: -10)
                             }
                         }
@@ -58,12 +55,18 @@ public struct PremiumView: View {
                 }
             }
             .padding(.top, 4)
+            if viewModel.loading { ProgressView().frame(maxWidth: .infinity) }
+            if let p = viewModel.selectedPlan, p.trialDays > 0 {
+                Text("Miễn phí \(p.trialDays) ngày, sau đó \(p.displayPrice) mỗi \(p.periodMonths == 1 ? "tháng" : p.periodMonths == 12 ? "năm" : "\(p.periodMonths ?? 1) tháng"). Huỷ trước khi hết dùng thử để không bị tính phí.")
+                    .font(TNFont.ui(12)).foregroundStyle(TNColor.ink2)
+            }
             if let m = viewModel.message { Text(m).font(TNFont.ui(13)).foregroundStyle(TNColor.warningInk) }
         } footer: {
             Button { Task { if await viewModel.buy() { router.pop() } } } label: {
-                if viewModel.purchasing { ProgressView().tint(.white) } else { Text("Bắt đầu dùng thử") }
+                if viewModel.purchasing { ProgressView().tint(.white) } else { Text(viewModel.buttonTitle) }
             }
             .buttonStyle(.tnAccent(TNColor.warning))
+            .disabled(viewModel.selectedPlan == nil || viewModel.purchasing)
             HStack(spacing: 4) {
                 Text("Đã có Premium trên tài khoản Tam Ngữ?").foregroundStyle(TNColor.ink2)
                 Button("Đăng nhập") { router.authFlow = [.login] }.fontWeight(.semibold).foregroundStyle(TNColor.enText)

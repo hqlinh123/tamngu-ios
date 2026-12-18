@@ -270,11 +270,13 @@ extension LocalRepository: UserRepository {
         let p = await store.load(); let date = now()
         let since = calendar.dateComponents([.month, .year], from: p.createdAt)
         let unlocked = Self.badges(for: p, at: date, calendar: calendar).filter(\.unlocked).count
-        return UserProfile(name: p.name, email: p.email, since: String(format: "%02d/%d", since.month ?? 1, since.year ?? 2026),
+        var profile = UserProfile(name: p.name, email: p.email, since: String(format: "%02d/%d", since.month ?? 1, since.year ?? 2026),
                            isPremium: p.isPremium && (p.premiumUntil.map { $0 > date } ?? true), premiumUntil: p.premiumUntil, streakDays: p.streak(at: date, calendar: calendar),
                            masteredWords: p.masteredCount, badges: unlocked, dailyGoalMinutes: p.dailyGoalMinutes,
                            todayMinutes: p.minutes(on: date, calendar: calendar), languages: p.languages,
                            referralCode: p.referralCode ?? Self.referralCode(for: p))
+        if profile.isPremium { profile.premiumProductId = p.premiumProductId }
+        return profile
     }
 
     public func languageProgress() async throws -> [LanguageProgress] {

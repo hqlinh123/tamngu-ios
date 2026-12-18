@@ -10,6 +10,7 @@ public struct AccountDTO: Codable, Sendable, Equatable {
     public let createdAt: Date
     public let isPremium: Bool
     public let premiumUntil: Date?
+    public let premiumProductId: String?
     public let streakDays: Int
     public let masteredWords: Int
     public let totalXp: Int
@@ -21,7 +22,7 @@ public struct AccountDTO: Codable, Sendable, Equatable {
     /// Ghi thông tin tài khoản vào tiến độ trên máy
     func apply(to p: inout LearnerProgress) {
         p.name = name; p.email = email; p.createdAt = min(p.createdAt, createdAt)
-        p.isPremium = isPremium; p.premiumUntil = premiumUntil; p.referralCode = referralCode
+        p.isPremium = isPremium; p.premiumUntil = premiumUntil; p.premiumProductId = premiumProductId; p.referralCode = referralCode
         p.dailyGoalMinutes = dailyGoalMinutes
         let langs = languages.compactMap(Language.init(rawValue:))
         if !langs.isEmpty { p.languages = langs }

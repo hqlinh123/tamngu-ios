@@ -13,7 +13,7 @@ final class FakeBackend: @unchecked Sendable {
     var forceConflictOnce = false
 
     func account(_ v: Int) -> String {
-        #"{"id":"u1","name":"Linh","email":"linh@example.com","createdAt":"2026-01-02T03:04:05.678Z","isPremium":true,"premiumUntil":"2027-01-01T00:00:00.000Z","streakDays":2,"masteredWords":1,"totalXp":10,"dailyGoalMinutes":30,"languages":["ja","en"],"referralCode":"REF123","progressVersion":\#(v)}"#
+        #"{"id":"u1","name":"Linh","email":"linh@example.com","createdAt":"2026-01-02T03:04:05.678Z","isPremium":true,"premiumUntil":"2027-01-01T00:00:00.000Z","premiumProductId":"vn.tamngu.premium.yearly","streakDays":2,"masteredWords":1,"totalXp":10,"dailyGoalMinutes":30,"languages":["ja","en"],"referralCode":"REF123","progressVersion":\#(v)}"#
     }
 
     var fetch: HTTPFetch {
@@ -52,6 +52,8 @@ final class FakeBackend: @unchecked Sendable {
                 let body = try JSONSerialization.jsonObject(with: req.httpBody!) as! [String: Any]
                 XCTAssertEqual(body["method"] as? String, "zalopay"); XCTAssertEqual(body["day"] as? String, "2026-12-24")
                 return (Data(#"{"bookingId":"b1","paymentUrl":"https://sb-openapi.zalopay.vn/pay/abc"}"#.utf8), 201)
+            case ("GET", "/v1/plans"):
+                return (Data(#"{"plans":[{"id":"vn.tamngu.premium.lifetime","title":"Trọn đời","note":"","badge":"Mới","periodMonths":null,"trialDays":0,"referencePriceVnd":2490000},{"id":"vn.tamngu.premium.monthly","title":"Theo tháng","note":"Huỷ bất cứ lúc nào","badge":null,"periodMonths":1,"trialDays":3,"referencePriceVnd":129000}],"benefits":["Không quảng cáo"]}"#.utf8), 200)
             case ("GET", "/v1/me"):
                 return (Data(#"{"message":"Phiên đăng nhập đã hết hạn"}"#.utf8), 401)
             default:
@@ -107,6 +109,7 @@ final class AccountSyncTests: XCTestCase {
         XCTAssertEqual(p.totalXP, 60)
         XCTAssertEqual(p.name, "Linh"); XCTAssertEqual(p.email, "linh@example.com")
         XCTAssertTrue(p.isPremium); XCTAssertEqual(p.referralCode, "REF123"); XCTAssertEqual(p.dailyGoalMinutes, 30)
+        XCTAssertEqual(p.premiumProductId, "vn.tamngu.premium.yearly")
         XCTAssertEqual(server.version, 4)
         let saved = try APIClient.decoder.decode(LearnerProgress.self, from: server.progress!)
         XCTAssertEqual(saved.completedLessons, p.completedLessons)
@@ -217,5 +220,36 @@ final class LearningContentTests: XCTestCase {
         XCTAssertEqual(partial.weakWord, "early"); XCTAssertEqual(partial.accuracy, 80)
         let silent = PronunciationGrader.score(expected: "こんにちは", heard: "", language: .japanese)
         XCTAssertEqual(silent.overall, 0)
+    }
+}
+
+final class PremiumCatalogTests: XCTestCase {
+    func testCatalogFromCMSIsCachedForOffline() async {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let server = FakeBackend()
+        let online = RemoteBillingRepository(api: APIClient(baseURL: URL(string: "https://api.test/v1")!, tokens: InMemoryTokenStore(), fetch: server.fetch), defaults: defaults)
+        let c = await online.catalog()
+        XCTAssertEqual(c.plans.map(\.id), ["vn.tamngu.premium.lifetime", "vn.tamngu.premium.monthly"])
+        XCTAssertNil(c.plans[0].periodMonths)
+        XCTAssertEqual(c.benefits, ["Không quảng cáo"])
+        let offline = RemoteBillingRepository(api: APIClient(baseURL: URL(string: "https://api.test/v1")!, tokens: InMemoryTokenStore(), fetch: { _ in throw URLError(.notConnectedToInternet) }), defaults: defaults)
+        let cached = await offline.catalog()
+        XCTAssertEqual(cached, c)
+        let fresh = RemoteBillingRepository(api: APIClient(baseURL: URL(string: "https://api.test/v1")!, tokens: InMemoryTokenStore(), fetch: { _ in throw URLError(.notConnectedToInternet) }), defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let fallback = await fresh.catalog()
+        XCTAssertEqual(fallback, .fallback)
+    }
+
+    func testStoreKitMergeKeepsCMSOrderAndHidesUnavailable() {
+        let infos = [
+            PremiumPlanInfo(id: "a", title: "Theo năm", note: "n", badge: "Tiết kiệm nhất", periodMonths: 12, trialDays: 7, referencePriceVnd: 0),
+            PremiumPlanInfo(id: "b", title: "Chưa duyệt", note: "", badge: nil, periodMonths: 1, trialDays: 0, referencePriceVnd: 0),
+            PremiumPlanInfo(id: "c", title: "Theo tháng", note: "", badge: nil, periodMonths: 1, trialDays: 0, referencePriceVnd: 0),
+        ]
+        let plans = StoreKitPurchaseService.merge(infos, prices: ["c": "129.000 đ", "a": "899.000 đ"])
+        XCTAssertEqual(plans.map(\.id), ["a", "c"])
+        XCTAssertEqual(plans[0].displayPrice, "899.000 đ")
+        XCTAssertTrue(plans[0].isBestValue); XCTAssertEqual(plans[0].trialDays, 7)
+        XCTAssertFalse(plans[1].isBestValue)
     }
 }

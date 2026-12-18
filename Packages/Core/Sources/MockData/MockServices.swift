@@ -5,7 +5,7 @@ import Domain
 public struct MockPurchaseService: PurchaseService {
     public init() {}
     public func plans() async throws -> [PremiumPlan] {
-        [PremiumPlan(id: "vn.tamngu.premium.yearly", title: "Theo năm", note: "Thanh toán 1 lần mỗi năm", displayPrice: "[GIÁ NĂM]", isBestValue: true),
+        [PremiumPlan(id: "vn.tamngu.premium.yearly", title: "Theo năm", note: "Thanh toán 1 lần mỗi năm", displayPrice: "[GIÁ NĂM]", badge: "Tiết kiệm nhất", trialDays: 7, periodMonths: 12),
          PremiumPlan(id: "vn.tamngu.premium.monthly", title: "Theo tháng", note: "Huỷ bất cứ lúc nào", displayPrice: "[GIÁ THÁNG]"),
          PremiumPlan(id: "vn.tamngu.premium.family", title: "Gia đình", note: "Tối đa 6 người, mỗi người một tài khoản", displayPrice: "[GIÁ GIA ĐÌNH]")]
     }

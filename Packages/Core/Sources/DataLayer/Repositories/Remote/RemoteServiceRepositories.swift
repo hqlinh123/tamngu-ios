@@ -23,13 +23,29 @@ public struct RemoteTutorRepository: TutorRepository {
     }
 }
 
-/// Lịch sử giao dịch của tài khoản (GET /v1/me/payments)
+/// Lịch sử giao dịch (GET /v1/me/payments) và cấu hình gói Premium (GET /v1/plans, lưu bản gần nhất để dùng khi mất mạng)
 public struct RemoteBillingRepository: BillingRepository {
     let api: APIClient
-    public init(api: APIClient) { self.api = api }
+    let defaults: UserDefaults
+    static let catalogKey = "tn.premiumCatalog"
+    public init(api: APIClient, defaults: UserDefaults = .standard) { self.api = api; self.defaults = defaults }
+
     public func history() async throws -> [PaymentRecord] {
         guard api.isSignedIn else { return [] }
         return try await api.get("me/payments", as: [PaymentDTO].self).map { $0.toDomain() }
+    }
+
+    public func catalog() async -> PremiumCatalog {
+        if let fresh = try? await api.get("plans", as: PremiumCatalog.self) {
+            defaults.set(try? JSONEncoder().encode(fresh), forKey: Self.catalogKey)
+            return fresh
+        }
+        return cachedCatalog()
+    }
+
+    /// Bản đã lưu, không gọi mạng
+    public func cachedCatalog() -> PremiumCatalog {
+        defaults.data(forKey: Self.catalogKey).flatMap { try? JSONDecoder().decode(PremiumCatalog.self, from: $0) } ?? .fallback
     }
 }
 

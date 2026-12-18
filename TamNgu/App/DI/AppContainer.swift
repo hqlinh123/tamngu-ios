@@ -35,6 +35,7 @@ final class AppContainer {
 
         let local = LocalRepository(content: content, store: store, events: events)
         let verifier = ApplePurchaseVerifier(api: api, store: store)
+        let billing = RemoteBillingRepository(api: api)
 
         useCases = UseCases(
             auth: RemoteAuthRepository(api: api, store: store, sync: sync, profile: { try await local.profile() }),
@@ -44,9 +45,9 @@ final class AppContainer {
             content: local,
             ai: RemoteAIRepository(api: api),
             tutors: RemoteTutorRepository(api: api),
-            billing: RemoteBillingRepository(api: api),
+            billing: billing,
             preferences: UserDefaultsPreferencesRepository(),
-            purchases: StoreKitPurchaseService(productIDs: { await config.current.premiumProducts },
+            purchases: StoreKitPurchaseService(catalog: { await billing.catalog() }, knownIDs: { billing.cachedCatalog().plans.map(\.id) },
                                                onVerified: { try await verifier.submit(signedTransaction: $0) }),
             reminders: LocalReminderScheduler(),
             speech: SystemSpeechService(),

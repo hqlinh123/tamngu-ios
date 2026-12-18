@@ -15,6 +15,8 @@ public struct UserProfile: Hashable, Codable, Sendable {
     public var todayMinutes: Int
     public var languages: [Language]
     public var referralCode: String
+    /// Gói Premium đang dùng (product ID), nil nếu không có
+    public var premiumProductId: String? = nil
     public init(name: String, email: String, since: String, isPremium: Bool, premiumUntil: Date?, streakDays: Int, masteredWords: Int,
                 badges: Int, dailyGoalMinutes: Int, todayMinutes: Int, languages: [Language], referralCode: String) {
         self.name = name; self.email = email; self.since = since; self.isPremium = isPremium; self.premiumUntil = premiumUntil

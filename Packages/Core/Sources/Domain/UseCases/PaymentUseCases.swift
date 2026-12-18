@@ -52,3 +52,9 @@ public struct BookTutorSessionUseCase: Sendable {
     }
     public init(tutors: TutorRepository) { self.tutors = tutors }
 }
+
+public struct GetPremiumCatalogUseCase: Sendable {
+    public let billing: BillingRepository
+    public func execute() async -> PremiumCatalog { await billing.catalog() }
+    public init(billing: BillingRepository) { self.billing = billing }
+}

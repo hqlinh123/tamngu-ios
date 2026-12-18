@@ -4,6 +4,8 @@ import MockData
 @testable import Auth
 @testable import Learning
 @testable import Vocabulary
+@testable import Profile
+@testable import Payments
 
 /// Test ViewModel với UseCase chạy trên dữ liệu mẫu (`UseCases.preview`)
 @MainActor
@@ -92,5 +94,26 @@ final class ViewModelTests: XCTestCase {
         XCTAssertFalse(vm.listening)
         XCTAssertFalse(vm.micDenied)
         XCTAssertEqual(vm.micError?.contains("micro"), true)
+    }
+
+    func testPremiumScreenUsesCMSBenefitsAndTrialButton() async {
+        let vm = UseCases.preview.makePremiumViewModel()
+        await vm.load()
+        XCTAssertEqual(vm.benefits, PremiumCatalog.fallback.benefits)
+        XCTAssertEqual(vm.selected, "vn.tamngu.premium.yearly")
+        XCTAssertEqual(vm.buttonTitle, "Dùng thử miễn phí 7 ngày")
+        vm.selected = "vn.tamngu.premium.monthly"
+        XCTAssertTrue(vm.buttonTitle.hasPrefix("Mua gói theo tháng"))
+    }
+
+    func testMyPlanShowsFreePlanWhenNotPremium() async {
+        let vm = UseCases.preview.makeMyPlanViewModel()
+        await vm.load()
+        if vm.isPremium {
+            XCTAssertTrue(vm.planTitle.hasPrefix("Premium"))
+        } else {
+            XCTAssertEqual(vm.planTitle, "Gói miễn phí")
+        }
+        XCTAssertFalse(vm.records.isEmpty)
     }
 }

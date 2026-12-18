@@ -77,6 +77,7 @@ public struct LearnerProgress: Codable, Hashable, Sendable {
     /// Thông tin tài khoản lấy từ máy chủ (nil khi chưa đăng nhập)
     public var premiumUntil: Date?
     public var referralCode: String?
+    public var premiumProductId: String?
     /// Số lần chọn sai từng cặp bẫy Nhật – Trung (sổ nhầm lẫn chéo)
     public var mixups: [String: Int]?
 

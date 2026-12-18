@@ -72,6 +72,7 @@ public struct UseCases: Sendable {
     public var getGames: GetGamesUseCase { .init(content: content) }
     public var getGameWords: GetGameWordsUseCase { .init(content: content) }
     public var getHanzi: GetHanziUseCase { .init(content: content) }
+    public var getPremiumCatalog: GetPremiumCatalogUseCase { .init(billing: billing) }
     public var getOfflineInfo: GetOfflineInfoUseCase { .init(content: content) }
     public var placementTest: PlacementTestUseCase { .init(learning: learning, user: user) }
     public var getDailyGames: GetDailyGamesUseCase { .init(content: content) }

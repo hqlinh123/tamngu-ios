@@ -122,4 +122,5 @@ public struct MockRepository: AuthRepository, UserRepository, LearningRepository
 
     // Billing
     public func history() async throws -> [PaymentRecord] { SampleData.payments }
+    public func catalog() async -> PremiumCatalog { .fallback }
 }

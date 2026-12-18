@@ -28,6 +28,6 @@ let package = Package(
             .product(name: "DesignSystem", package: "Core"),
             .product(name: "MockData", package: "Core"),
         ]),
-        .testTarget(name: "FeatureTests", dependencies: ["Auth", "Learning", "Vocabulary", .product(name: "MockData", package: "Core")]),
+        .testTarget(name: "FeatureTests", dependencies: ["Auth", "Learning", "Vocabulary", "Profile", "Payments", .product(name: "MockData", package: "Core")]),
     ] + features.map { .target(name: $0, dependencies: ["PresentationKit"]) }
 )

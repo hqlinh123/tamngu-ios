@@ -10,7 +10,7 @@ extension UseCases {
     public func makeBadgesViewModel() -> BadgesViewModel { .init(getBadges: getBadges) }
     public func makeFriendsViewModel() -> FriendsViewModel { .init(getLeaderboard: getLeaderboard) }
     public func makeOfflineViewModel() -> OfflineViewModel { .init(getInfo: getOfflineInfo) }
-    public func makeMyPlanViewModel() -> MyPlanViewModel { .init(getHistory: getPaymentHistory, purchase: purchasePremium) }
+    public func makeMyPlanViewModel() -> MyPlanViewModel { .init(getProfile: getProfile, getCatalog: getPremiumCatalog, getHistory: getPaymentHistory, purchase: purchasePremium) }
     public func makeReferralViewModel() -> ReferralViewModel { .init(getProfile: getProfile) }
     public func makeShareCardViewModel() -> ShareCardViewModel { .init() }
 }

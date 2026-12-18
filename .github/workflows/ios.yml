@@ -9,6 +9,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build-and-test:
     name: Build & Test
@@ -52,6 +55,35 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee app-build.log | grep -E "error:|\*\* " || true
           test ${PIPESTATUS[0]} -eq 0
+
+      - name: Tóm tắt lỗi
+        if: always()
+        run: |
+          {
+            echo "run: ${{ github.run_id }}  commit: ${{ github.sha }}"
+            for f in core-test.log features-test.log app-build.log; do
+              [ -f "$f" ] || continue
+              echo "===== $f"
+              grep -E "error:|fatal error|\*\* (BUILD|TEST) (FAILED|SUCCEEDED)|Executed [0-9]+ test|failed \(|XCTAssert|Testing failed|error \(" "$f" | sort -u | head -300
+            done
+          } > ci-summary.txt
+          cat ci-summary.txt
+          grep -h "error:" *.log 2>/dev/null | sort -u | head -40 | while read -r line; do echo "::error::$line"; done
+
+      - name: Đẩy log lên nhánh ci-logs
+        if: always()
+        run: |
+          mkdir -p /tmp/ci && cp *.log ci-summary.txt /tmp/ci/ 2>/dev/null || true
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git fetch origin ci-logs --depth=1 && git checkout -B ci-logs origin/ci-logs || git checkout --orphan ci-logs
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/ci/* . 2>/dev/null || true
+          for f in *.log; do [ -f "$f" ] && tail -c 2000000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
+          git add -A
+          git commit -m "CI logs run ${{ github.run_id }} (${{ github.sha }})" || true
+          git push origin ci-logs --force
 
       - name: Lưu log
         if: always()

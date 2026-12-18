@@ -54,3 +54,19 @@ export function parseTimes(raw: string): string[] | null {
   if (list.some((t) => !TIME.test(t))) return null;
   return [...new Set(list)].sort();
 }
+
+/** Thay biến {phut}, {bai}… bằng giá trị mẫu để xem trước; giống cách app iOS làm */
+export function renderTemplate(text: string, values: Record<string, string>, known: string[]) {
+  let s = text;
+  for (const [k, v] of Object.entries(values)) s = s.split(`{${k}}`).join(v);
+  for (const k of known) s = s.split(`{${k}}`).join('');
+  return s.replace(/ · {2}· /g, ' · ').replace(/^[ ·]+|[ ·]+$/g, '');
+}
+
+/** Biến trong câu không thuộc danh sách cho phép */
+export function unknownPlaceholders(text: string, known: string[]) {
+  return [...new Set([...text.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]).filter((p) => !known.includes(p)))];
+}
+
+/** 1260 → "21:00" */
+export const clock = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;

@@ -16,6 +16,23 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     'Bộ từ vựng tự làm mới mỗi ngày',
     'Học offline, không quảng cáo',
   ],
+  /** Mẫu câu thông báo nhắc học — sửa ở trang Thông báo nhắc học */
+  reminderTemplates: {
+    mainStudy: { title: 'Đến giờ học rồi!', body: 'Còn {phut} phút cho mục tiêu hôm nay. Bài tiếp theo: {bai}.' },
+    dueReview: { title: '{the} thẻ sắp quên', body: 'Ôn vài phút bây giờ để nhớ lâu hơn.' },
+    quickWords: { title: 'Từ mới: {tu}', body: '{doc} · {nghia} · {tam_ngu}' },
+    streakGuard: { title: 'Giữ chuỗi {chuoi} ngày nhé', body: 'Hôm nay bạn chưa học. Chỉ cần 5 phút trước 24:00.' },
+    lockScreenWord: { title: '{tu} · {nghia}', body: '{tam_ngu}' },
+  },
+  /** Cài đặt nhắc học mặc định cho người mới (weekdays: 1 = Chủ Nhật, 2 = Thứ Hai … 7 = Thứ Bảy) */
+  reminderDefaults: [
+    { kind: 'mainStudy', isOn: true, hour: 20, minute: 0, weekdays: [2, 3, 4, 5, 6] },
+    { kind: 'dueReview', isOn: true, hour: 19, minute: 0, weekdays: [1, 2, 3, 4, 5, 6, 7], minDueCards: 10 },
+    { kind: 'quickWords', isOn: true, hour: 8, minute: 0, weekdays: [1, 2, 3, 4, 5, 6, 7], times: [480, 750, 1290] },
+    { kind: 'streakGuard', isOn: true, hour: 22, minute: 0, weekdays: [1, 2, 3, 4, 5, 6, 7] },
+    { kind: 'lockScreenWord', isOn: false, hour: 9, minute: 0, weekdays: [1, 2, 3, 4, 5, 6, 7], everyHours: 2 },
+    { kind: 'quietHours', isOn: true, hour: 23, minute: 0, weekdays: [1, 2, 3, 4, 5, 6, 7], endHour: 7, endMinute: 0 },
+  ],
   maintenanceMessage: '',
   minAppVersion: '1.0.0',
   supportEmail: 'hotro@tamngu.vn',
@@ -50,7 +67,11 @@ export class SettingsController {
   constructor(private readonly settings: SettingsService) {}
   @Get() all() { return this.settings.all(); }
   @Put(':key') @Roles(AdminRole.OWNER, AdminRole.EDITOR)
-  set(@CurrentAdmin() by: AdminPrincipal, @Param('key') key: string, @Body() dto: SettingValueDto) { return this.settings.set(by, key, dto.value); }
+  set(@CurrentAdmin() by: AdminPrincipal, @Param('key') key: string, @Body() dto: SettingValueDto) {
+    // Các cài đặt có cấu trúc phải đi qua trang riêng (có kiểm tra dữ liệu)
+    if (['reminderTemplates', 'reminderDefaults', 'premiumBenefits'].includes(key)) throw new BadRequestException(`Sửa "${key}" ở trang riêng của nó`);
+    return this.settings.set(by, key, dto.value);
+  }
 }
 
 @Module({ controllers: [SettingsController], providers: [SettingsService], exports: [SettingsService] })

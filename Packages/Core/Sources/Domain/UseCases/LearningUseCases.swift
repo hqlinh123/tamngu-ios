@@ -93,7 +93,6 @@ public struct UpdateRemindersUseCase: Sendable {
         return ReminderPlanner.plan(main, config: await repository.reminderConfig(), context: ctx, days: 2, limit: 1).first
     }
 }
-}
 
 /// Nghe người học nói và trả về văn bản nhận dạng được
 public struct RecognizeSpeechUseCase: Sendable {

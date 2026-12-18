@@ -377,3 +377,65 @@ describe('Gói Premium (CMS → app)', () => {
     await http().delete('/v1/admin/plans/vn.tamngu.premium.lifetime').set(auth).expect(200);
   });
 });
+
+describe('Nhắc học (CMS → app)', () => {
+  let app: INestApplication;
+  const prisma = new PrismaClient();
+  let owner: string, viewer: string;
+  const http = () => request(app.getHttpServer());
+  beforeAll(async () => {
+    await resetDb(prisma);
+    await seed(prisma);
+    await createAdmin(prisma, 'owner@tamngu.vn', 'OWNER');
+    await createAdmin(prisma, 'viewer@tamngu.vn', 'VIEWER');
+    app = await createApp();
+    owner = await tokenFor(app, 'owner@tamngu.vn');
+    viewer = await tokenFor(app, 'viewer@tamngu.vn');
+  });
+  afterAll(async () => { await app.close(); await prisma.$disconnect(); });
+  const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
+
+  it('app nhận mẫu câu và cài đặt mặc định qua /v1/config', async () => {
+    const r = await http().get('/v1/config').expect(200);
+    expect(r.body.reminderTemplates.mainStudy.title).toBe('Đến giờ học rồi!');
+    expect(r.body.reminderDefaults.find((d: { kind: string }) => d.kind === 'quietHours')).toMatchObject({ hour: 23, endHour: 7 });
+  });
+
+  it('sửa mẫu câu có kiểm tra biến và độ dài', async () => {
+    await http().put('/v1/admin/reminders/templates').set(auth(viewer)).send({ templates: { mainStudy: { title: 'x', body: '' } } }).expect(403);
+    const bad = await http().put('/v1/admin/reminders/templates').set(auth(owner)).send({ templates: { mainStudy: { title: 'Học nào {ten}', body: '' } } }).expect(400);
+    expect(bad.body.message).toContain('{ten}');
+    await http().put('/v1/admin/reminders/templates').set(auth(owner)).send({ templates: { quietHours: { title: 'x', body: '' } } }).expect(400);
+    await http().put('/v1/admin/reminders/templates').set(auth(owner)).send({ templates: { mainStudy: { title: '  Vào học thôi! ', body: '{bai} đang chờ bạn' } } }).expect(200);
+    const r = await http().get('/v1/config').expect(200);
+    expect(r.body.reminderTemplates.mainStudy).toEqual({ title: 'Vào học thôi!', body: '{bai} đang chờ bạn' });
+    expect(r.body.reminderTemplates.streakGuard.title).toBe('Giữ chuỗi {chuoi} ngày nhé'); // loại khác giữ nguyên
+    // Không sửa được qua trang Cài đặt chung (bỏ qua kiểm tra)
+    await http().put('/v1/admin/settings/reminderTemplates').set(auth(owner)).send({ value: {} }).expect(400);
+  });
+
+  it('sửa cài đặt mặc định cho người mới', async () => {
+    const cur = (await http().get('/v1/admin/reminders').set(auth(viewer)).expect(200)).body.defaults as Record<string, unknown>[];
+    const next = cur.map((d) => (d.kind === 'mainStudy' ? { ...d, hour: 21, minute: 30, weekdays: [7, 1, 1] } : d));
+    const saved = await http().put('/v1/admin/reminders/defaults').set(auth(owner)).send({ defaults: next }).expect(200);
+    expect(saved.body.find((d: { kind: string }) => d.kind === 'mainStudy')).toMatchObject({ hour: 21, minute: 30, weekdays: [1, 7] });
+    await http().put('/v1/admin/reminders/defaults').set(auth(owner)).send({ defaults: [{ kind: 'mainStudy', isOn: true, hour: 25, minute: 0, weekdays: [] }] }).expect(400);
+    await http().put('/v1/admin/reminders/defaults').set(auth(owner)).send({ defaults: [{ kind: 'quickWords', isOn: true, hour: 8, minute: 0, weekdays: [1], times: [] }] }).expect(400);
+  });
+
+  it('thống kê người bật nhắc từ tiến độ đã đồng bộ', async () => {
+    const reminders = (hour: number, streak: boolean) => [
+      { kind: 'mainStudy', isOn: true, hour, minute: 0, weekdays: [2] },
+      { kind: 'streakGuard', isOn: streak, hour: 22, minute: 0, weekdays: [2] },
+    ];
+    await prisma.appUser.create({ data: { email: 'a@x.vn', name: 'A', progress: { reminders: reminders(20, true) } } });
+    await prisma.appUser.create({ data: { email: 'b@x.vn', name: 'B', progress: { reminders: reminders(20, false) } } });
+    await prisma.appUser.create({ data: { email: 'c@x.vn', name: 'C', progress: { reminders: reminders(7, true) } } });
+    await prisma.appUser.create({ data: { email: 'd@x.vn', name: 'D', progress: { totalXP: 10 } } });
+    const r = await http().get('/v1/admin/reminders').set(auth(viewer)).expect(200);
+    expect(r.body.stats).toMatchObject({ usersWithProgress: 4, usersWithReminders: 3 });
+    expect(r.body.stats.enabled).toMatchObject({ mainStudy: 3, streakGuard: 2 });
+    expect(r.body.stats.studyHours[20].users).toBe(2);
+    expect(r.body.stats.studyHours[7].users).toBe(1);
+  });
+});

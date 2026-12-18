@@ -1,3 +1,4 @@
+import { clock, renderTemplate, unknownPlaceholders } from './format';
 import { describe, expect, it } from 'vitest';
 import { num, parseTimes, pct, shortDay, vnd } from './format';
 import { adminTarget } from './session';
@@ -33,4 +34,12 @@ describe('parseTimes', () => {
   it('chuẩn hoá, sắp xếp, bỏ trùng', () => expect(parseTimes('20:30, 7:30 19:00,19:00')).toEqual(['07:30', '19:00', '20:30']));
   it('ô trống là nghỉ', () => expect(parseTimes('  ')).toEqual([]));
   it('giờ sai định dạng', () => { expect(parseTimes('25:00')).toBeNull(); expect(parseTimes('19h')).toBeNull(); });
+});
+
+describe('mẫu thông báo nhắc học', () => {
+  const known = ['phut', 'bai', 'tu', 'doc', 'nghia', 'tam_ngu'];
+  it('thay biến bằng giá trị mẫu', () => expect(renderTemplate('Còn {phut} phút. Bài: {bai}.', { phut: '15', bai: 'Đặt phòng' }, known)).toBe('Còn 15 phút. Bài: Đặt phòng.'));
+  it('bỏ biến thiếu giá trị và dấu chấm giữa thừa', () => expect(renderTemplate('{doc} · {nghia} · {tam_ngu}', { nghia: 'nhà ga' }, known)).toBe('nhà ga'));
+  it('phát hiện biến lạ', () => expect(unknownPlaceholders('Chào {ten}, còn {phut} {ten}', known)).toEqual(['ten']));
+  it('đổi phút thành giờ', () => { expect(clock(1260)).toBe('21:00'); expect(clock(450)).toBe('07:30'); });
 });

@@ -65,7 +65,8 @@ export class AppApiController {
     // Mã gói đang bán, theo thứ tự trang Gói Premium
     const premiumProducts = (await this.plans.catalog()).plans.map((p) => p.id);
     return { aiFreeTurnsPerDay: s.aiFreeTurnsPerDay, dailyGoalOptions: s.dailyGoalOptions, premiumProducts,
-             maintenanceMessage: s.maintenanceMessage, minAppVersion: s.minAppVersion, supportEmail: s.supportEmail };
+             maintenanceMessage: s.maintenanceMessage, minAppVersion: s.minAppVersion, supportEmail: s.supportEmail,
+             reminderTemplates: s.reminderTemplates, reminderDefaults: s.reminderDefaults };
   }
 
   @Post('events') @HttpCode(202)

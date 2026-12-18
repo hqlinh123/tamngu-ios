@@ -1,5 +1,6 @@
 import XCTest
 import PresentationKit
+import MockData
 @testable import Auth
 @testable import Learning
 @testable import Vocabulary
@@ -72,5 +73,24 @@ final class ViewModelTests: XCTestCase {
         XCTAssertFalse(vm.canCheck)
         vm.check()
         XCTAssertEqual(vm.phase, .answering)
+    }
+
+    /// Không có micro (simulator) → báo lỗi trên màn hình, không crash, không nhầm thành "chưa cấp quyền"
+    func testMicrophoneUnavailableShowsMessage() async {
+        struct NoMic: SpeechRecognitionService {
+            func requestAuthorization() async -> Bool { true }
+            func start(language: Language, onPartial: @escaping @Sendable (String) -> Void) async throws { throw SpeechRecognitionError.noMicrophone }
+            func stop() async -> String { "" }
+        }
+        let repo = MockRepository()
+        let useCases = UseCases(auth: repo, user: repo, learning: repo, vocabulary: repo, content: repo, ai: repo,
+                                tutors: repo, billing: repo, preferences: InMemoryPreferencesRepository(),
+                                purchases: MockPurchaseService(), reminders: MockReminderScheduler(), speech: MockSpeech(), recognizer: NoMic())
+        let vm = useCases.makeLessonViewModel(lessonID: "ja.travel.1")
+        await vm.load()
+        await vm.toggleListening()
+        XCTAssertFalse(vm.listening)
+        XCTAssertFalse(vm.micDenied)
+        XCTAssertEqual(vm.micError?.contains("micro"), true)
     }
 }

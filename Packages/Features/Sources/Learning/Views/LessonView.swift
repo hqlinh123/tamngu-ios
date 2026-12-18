@@ -177,6 +177,8 @@ public struct LessonView: View {
                 if viewModel.micDenied {
                     Text("Cần quyền micro và nhận dạng giọng nói. Bật trong Cài đặt › Tam Ngữ, hoặc bấm Bỏ qua.")
                         .font(TNFont.ui(13)).foregroundStyle(TNColor.jaInk).multilineTextAlignment(.center)
+                } else if let e = viewModel.micError {
+                    Text(e + " Hoặc bấm Bỏ qua.").font(TNFont.ui(13)).foregroundStyle(TNColor.jaInk).multilineTextAlignment(.center)
                 }
             }
             .frame(maxWidth: .infinity)

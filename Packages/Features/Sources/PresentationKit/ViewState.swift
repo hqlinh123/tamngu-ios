@@ -29,6 +29,9 @@ public enum ErrorMessage {
         case DomainError.server: return "Máy chủ đang bận, vui lòng thử lại sau."
         case DomainError.message(let text): return text
         case DomainError.conflict: return "Dữ liệu vừa thay đổi ở thiết bị khác, vui lòng thử lại."
+        case SpeechRecognitionError.noMicrophone: return "Không dùng được micro. Simulator không có micro — hãy thử trên iPhone, hoặc kết thúc cuộc gọi đang dùng micro."
+        case SpeechRecognitionError.unavailable: return "Nhận dạng giọng nói cho ngôn ngữ này chưa sẵn sàng. Kiểm tra mạng rồi thử lại."
+        case SpeechRecognitionError.notAuthorized: return "Cần quyền micro và nhận dạng giọng nói. Bật trong Cài đặt › Tam Ngữ."
         case DomainError.signInRequired: return "Bạn cần đăng nhập tài khoản Tam Ngữ để dùng tính năng này."
         default: return "Có lỗi, vui lòng thử lại."
         }

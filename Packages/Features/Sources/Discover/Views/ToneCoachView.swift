@@ -46,6 +46,7 @@ public struct ToneCoachView: View {
             if viewModel.permissionDenied {
                 Text("Cần cho phép micro và nhận dạng giọng nói trong Cài đặt để luyện đọc.").font(TNFont.ui(13)).foregroundStyle(TNColor.jaInk)
             }
+            if let e = viewModel.micError { Text(e).font(TNFont.ui(13)).foregroundStyle(TNColor.jaInk) }
             HStack(spacing: 10) {
                 Button { Task { await viewModel.playModel(slow: true) } } label: { TNIconLabel("Nghe mẫu", icon: .speaker) }
                     .buttonStyle(TNPrimaryButtonStyle(background: TNColor.background, foreground: TNColor.ink, height: 46))

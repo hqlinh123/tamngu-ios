@@ -13,4 +13,6 @@ public protocol SpeechRecognitionService: Sendable {
 public enum SpeechRecognitionError: Error, Equatable {
     case notAuthorized
     case unavailable
+    /// Không có micro dùng được (simulator không có micro, micro đang bị cuộc gọi / app khác giữ)
+    case noMicrophone
 }

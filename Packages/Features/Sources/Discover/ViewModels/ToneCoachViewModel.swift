@@ -15,6 +15,7 @@ public final class ToneCoachViewModel {
     public private(set) var result: Result?
     public private(set) var state: ViewState = .idle
     public private(set) var permissionDenied = false
+    public private(set) var micError: String?
 
     private let getWords: GetGameWordsUseCase
     private let speech: RecognizeSpeechUseCase
@@ -50,11 +51,13 @@ public final class ToneCoachViewModel {
             return
         }
         guard await speech.requestAuthorization() else { permissionDenied = true; return }
-        result = nil; heard = ""
+        result = nil; heard = ""; micError = nil
         do {
             try await speech.start(language: .chinese) { [weak self] partial in Task { @MainActor in self?.heard = partial } }
             listening = true
-        } catch { permissionDenied = true }
+        } catch SpeechRecognitionError.notAuthorized {
+            permissionDenied = true
+        } catch { micError = ErrorMessage.from(error) }
     }
 
     public func next() {

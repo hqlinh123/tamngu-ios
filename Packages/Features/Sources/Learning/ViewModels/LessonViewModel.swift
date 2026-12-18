@@ -29,6 +29,8 @@ public final class LessonViewModel {
     public private(set) var transcript = ""
     public private(set) var listening = false
     public private(set) var micDenied = false
+    /// Lỗi khi bật micro (không có micro, nhận dạng chưa sẵn sàng…)
+    public private(set) var micError: String?
 
     private var startedAt = Date()
     private let startLesson: StartLessonUseCase
@@ -172,14 +174,16 @@ public final class LessonViewModel {
             return
         }
         guard await recognize.requestAuthorization() else { micDenied = true; return }
-        transcript = ""
+        transcript = ""; micError = nil
         do {
             try await recognize.start(language: language) { [weak self] partial in
                 Task { @MainActor in self?.transcript = partial }
             }
             listening = true
-        } catch {
+        } catch SpeechRecognitionError.notAuthorized {
             micDenied = true
+        } catch {
+            micError = ErrorMessage.from(error)
         }
     }
 }

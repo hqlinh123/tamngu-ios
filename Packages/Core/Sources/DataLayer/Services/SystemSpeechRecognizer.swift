@@ -6,7 +6,9 @@ import Domain
 
 /// Nhận dạng giọng nói bằng framework Speech của Apple. Ưu tiên nhận dạng ngay trên máy (không gửi âm thanh lên mạng).
 public final class SystemSpeechRecognizer: SpeechRecognitionService, @unchecked Sendable {
-    private let engine = AVAudioEngine()
+    /// Tạo engine mới mỗi lần nghe: engine cũ giữ định dạng micro của phiên âm thanh trước
+    /// (ví dụ sau khi app vừa đọc mẫu bằng giọng máy) → lệch tần số mẫu với phần cứng và crash khi gắn tap.
+    private var engine: AVAudioEngine?
     private let lock = NSLock()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
@@ -30,16 +32,23 @@ public final class SystemSpeechRecognizer: SpeechRecognitionService, @unchecked 
         _ = await stop()
 
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
+        try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker, .allowBluetooth])
         try session.setActive(true, options: .notifyOthersOnDeactivation)
+        guard session.isInputAvailable else { throw SpeechRecognitionError.noMicrophone }
+
+        let engine = AVAudioEngine()
+        let input = engine.inputNode
+        // Định dạng phần cứng thật của micro, đọc sau khi phiên âm thanh đã bật
+        let format = input.inputFormat(forBus: 0)
+        guard Self.isUsable(format) else {
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            throw SpeechRecognitionError.noMicrophone
+        }
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
 
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in request.append(buffer) }
 
         lock.withLock { latest = ""; self.request = request }
@@ -49,14 +58,24 @@ public final class SystemSpeechRecognizer: SpeechRecognitionService, @unchecked 
             self.lock.withLock { self.latest = text }
             onPartial(text)
         }
-        lock.withLock { self.task = task }
+        lock.withLock { self.task = task; self.engine = engine }
         engine.prepare()
-        try engine.start()
+        do { try engine.start() } catch {
+            input.removeTap(onBus: 0)
+            _ = await stop()
+            throw SpeechRecognitionError.noMicrophone
+        }
+    }
+
+    /// Tần số mẫu và số kênh phải > 0 — nếu không, AVAudioEngine ném ngoại lệ Objective-C làm app crash
+    static func isUsable(_ format: AVAudioFormat) -> Bool {
+        format.sampleRate > 0 && format.channelCount > 0
     }
 
     public func stop() async -> String {
-        if engine.isRunning {
-            engine.stop()
+        let engine = lock.withLock { () -> AVAudioEngine? in let e = self.engine; self.engine = nil; return e }
+        if let engine {
+            if engine.isRunning { engine.stop() }
             engine.inputNode.removeTap(onBus: 0)
         }
         let (request, task) = lock.withLock { (self.request, self.task) }

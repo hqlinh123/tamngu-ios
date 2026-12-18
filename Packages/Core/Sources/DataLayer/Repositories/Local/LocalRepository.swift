@@ -27,7 +27,7 @@ public struct LocalRepository: Sendable {
 
     func lessonRef(_ id: String, in content: CourseContent) throws -> LessonRef {
         let parts = id.split(separator: ".").map(String.init)
-        guard parts.count == 3, let language = Language.allCases.first(where: { $0.code == parts[0] }),
+        guard parts.count == 3, let language = Language(rawValue: parts[0]),
               let unitIndex = content.units.firstIndex(where: { $0.id == parts[1] }),
               let index = Int(parts[2]), content.units[unitIndex].lessons.indices.contains(index - 1)
         else { throw DomainError.notFound }
@@ -233,7 +233,7 @@ extension LocalRepository: UserRepository {
         let c = try await content.content(); let p = await store.load()
         let total = c.units.reduce(0) { $0 + $1.lessons.count }
         return p.languages.map { lang in
-            let done = p.completedLessons.filter { $0.hasPrefix(lang.code + ".") }.count
+            let done = p.completedLessons.filter { $0.hasPrefix(lang.rawValue + ".") }.count
             return LanguageProgress(language: lang, label: "\(done)/\(total) bài", value: total == 0 ? 0 : Double(done) / Double(total))
         }
     }

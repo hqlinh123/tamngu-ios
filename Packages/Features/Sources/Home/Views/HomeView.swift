@@ -58,7 +58,7 @@ public struct HomeView: View {
                     Text("Bài \(viewModel.lesson.index) / \(viewModel.lesson.total) · khoảng \(viewModel.lesson.minutes) phút").font(TNFont.ui(14))
                 }
                 TNProgressBar(Double(viewModel.lesson.index - 1) / Double(viewModel.lesson.total) + 0.17, color: .white, track: .white.opacity(0.3), height: 8)
-                Button { router.push(.lesson) } label: { TNIconLabel("Học tiếp", icon: .play) }
+                Button { router.push(.lessonByID(viewModel.lesson.id)) } label: { TNIconLabel("Học tiếp", icon: .play) }
                     .buttonStyle(TNPrimaryButtonStyle(background: .white, foreground: Color(hex: 0x16181D), height: 48))
             }
             .foregroundStyle(.white)

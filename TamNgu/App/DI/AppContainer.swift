@@ -33,7 +33,8 @@ final class AppContainer {
             preferences: UserDefaultsPreferencesRepository(),
             purchases: StoreKitPurchaseService(),
             reminders: LocalReminderScheduler(),
-            speech: SystemSpeechService()
+            speech: SystemSpeechService(),
+            recognizer: SystemSpeechRecognizer()
         )
     }
 }

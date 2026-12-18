@@ -2,7 +2,7 @@ import SwiftUI
 import PresentationKit
 
 public struct OptionButton: View {
-    public enum State { case idle, correct, wrong, dim }
+    public enum State { case idle, selected, correct, wrong, dim }
     public let title: String; public let state: State; public let action: () -> Void
     public var body: some View {
         Button(action: action) {
@@ -10,19 +10,30 @@ public struct OptionButton: View {
                 if state == .correct { Image(.check).font(.system(size: 15, weight: .heavy)) }
                 Text(title).font(TNFont.ui(16, state == .correct ? .bold : .medium))
             }
-            .foregroundStyle(state == .correct ? TNColor.successInk : (state == .wrong ? TNColor.jaInk : (state == .dim ? TNColor.ink3 : TNColor.ink)))
+            .foregroundStyle(state == .correct ? TNColor.successInk : (state == .wrong ? TNColor.jaInk : (state == .dim ? TNColor.ink3 : (state == .selected ? TNColor.enInk : TNColor.ink))))
             .frame(maxWidth: .infinity, minHeight: 64)
-            .background(state == .correct ? TNColor.successTint : (state == .wrong ? TNColor.jaTint : TNColor.surface),
+            .background(state == .correct ? TNColor.successTint : (state == .wrong ? TNColor.jaTint : (state == .selected ? TNColor.enTint : TNColor.surface)),
                         in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(state == .correct ? TNColor.success : (state == .wrong ? TNColor.ja : TNColor.line), lineWidth: 2))
+                .stroke(state == .correct ? TNColor.success : (state == .wrong ? TNColor.ja : (state == .selected ? TNColor.en : TNColor.line)), lineWidth: 2))
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(state == .selected ? .isSelected : [])
     }
 }
 
 public struct FeedbackSheet: View {
-    public let correct: Bool; public let onNext: () -> Void
+    public let correct: Bool
+    /// Đáp án đúng (hiện khi trả lời sai)
+    public let answer: String?
+    /// Nghĩa / giải thích thêm
+    public let detail: String?
+    public let xpText: String?
+    public let onNext: () -> Void
+
+    public init(correct: Bool, answer: String? = nil, detail: String? = nil, xpText: String? = nil, onNext: @escaping () -> Void) {
+        self.correct = correct; self.answer = answer; self.detail = detail; self.xpText = xpText; self.onNext = onNext
+    }
     public var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
@@ -30,13 +41,15 @@ public struct FeedbackSheet: View {
                     .frame(width: 32, height: 32).background(correct ? TNColor.success : TNColor.ja, in: Circle())
                 Text(correct ? "Chính xác!" : "Chưa đúng").font(TNFont.ui(20, .bold)).foregroundStyle(correct ? TNColor.successInk : TNColor.jaInk)
                 Spacer()
-                if correct { Text("+10 XP").font(TNFont.ui(14, .bold)).foregroundStyle(TNColor.successInk) }
+                if let xpText { Text(xpText).font(TNFont.ui(14, .bold)).foregroundStyle(TNColor.successInk) }
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("駅はどこですか。").font(TNFont.jp(14))
-                Text("Eki wa doko desu ka? — Nhà ga ở đâu vậy?").font(TNFont.ui(14))
+            if answer != nil || detail != nil {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let answer { Text("Đáp án: \(answer)").font(TNFont.ui(15, .semibold)) }
+                    if let detail { Text(detail).font(TNFont.ui(14)) }
+                }
+                .foregroundStyle(TNColor.ink2)
             }
-            .foregroundStyle(TNColor.ink2)
             Button("Tiếp tục", action: onNext).buttonStyle(.tnAccent(correct ? TNColor.success : TNColor.ja))
         }
         .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 10)

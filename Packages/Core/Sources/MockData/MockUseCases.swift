@@ -20,6 +20,7 @@ extension UseCases {
         let repo = MockRepository()
         return UseCases(auth: repo, user: repo, learning: repo, vocabulary: repo, content: repo, ai: repo,
                         tutors: repo, billing: repo, preferences: InMemoryPreferencesRepository(),
-                        purchases: MockPurchaseService(), reminders: MockReminderScheduler(), speech: MockSpeech())
+                        purchases: MockPurchaseService(), reminders: MockReminderScheduler(), speech: MockSpeech(),
+                        recognizer: MockSpeechRecognizer(text: "Hello, my name is Linh."))
     }()
 }

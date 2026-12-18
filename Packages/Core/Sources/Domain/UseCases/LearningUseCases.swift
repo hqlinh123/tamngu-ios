@@ -66,3 +66,14 @@ public struct UpdateRemindersUseCase: Sendable {
     public func execute(_ settings: [ReminderSetting]) async { await scheduler.apply(settings) }
     public init(scheduler: ReminderScheduler) { self.scheduler = scheduler }
 }
+
+/// Nghe người học nói và trả về văn bản nhận dạng được
+public struct RecognizeSpeechUseCase: Sendable {
+    public let recognizer: SpeechRecognitionService
+    public init(recognizer: SpeechRecognitionService) { self.recognizer = recognizer }
+    public func requestAuthorization() async -> Bool { await recognizer.requestAuthorization() }
+    public func start(language: Language, onPartial: @escaping @Sendable (String) -> Void) async throws {
+        try await recognizer.start(language: language, onPartial: onPartial)
+    }
+    public func stop() async -> String { await recognizer.stop() }
+}

@@ -43,4 +43,42 @@ final class ViewModelTests: XCTestCase {
         await vm.search()
         XCTAssertTrue(vm.results.contains { $0.id == "station" })
     }
+
+    // MARK: Bài học
+
+    func testLessonFlowAllCorrect() async {
+        let vm = UseCases.preview.makeLessonViewModel(lessonID: "ja.travel.1")
+        await vm.load()
+        XCTAssertEqual(vm.phase, .answering)
+        XCTAssertGreaterThan(vm.total, 0)
+        while let e = vm.exercise, vm.phase != .finished {
+            vm.select(e.answer)
+            XCTAssertTrue(vm.canCheck)
+            vm.check()
+            XCTAssertEqual(vm.phase, .checked(correct: true), e.id)
+            await vm.next()
+        }
+        XCTAssertEqual(vm.phase, .finished)
+        XCTAssertEqual(vm.result?.accuracy, 1)
+        XCTAssertEqual(vm.correctCount, vm.total)
+    }
+
+    func testLessonWrongAnswerShowsCorrectAnswer() async {
+        let vm = UseCases.preview.makeLessonViewModel(lessonID: "ja.travel.1")
+        await vm.load()
+        guard let e = vm.exercise, let wrong = e.options.first(where: { $0 != e.answer }) else { return XCTFail() }
+        vm.select(wrong)
+        vm.check()
+        XCTAssertEqual(vm.phase, .checked(correct: false))
+        XCTAssertEqual(vm.correctAnswerText, e.answer)
+        XCTAssertEqual(vm.correctCount, 0)
+    }
+
+    func testCannotCheckWithoutAnswer() async {
+        let vm = UseCases.preview.makeLessonViewModel(lessonID: "ja.travel.1")
+        await vm.load()
+        XCTAssertFalse(vm.canCheck)
+        vm.check()
+        XCTAssertEqual(vm.phase, .answering)
+    }
 }

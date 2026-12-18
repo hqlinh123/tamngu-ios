@@ -47,7 +47,7 @@ public struct CourseContent: Codable, Hashable, Sendable {
 
     /// Id bài học có dạng "<ngôn ngữ>.<unit>.<số bài>", ví dụ "en.travel.2"
     public static func lessonID(language: Language, unit: CourseUnit, index: Int) -> String {
-        "\(language.code).\(unit.id).\(index)"
+        "\(language.rawValue).\(unit.id).\(index)"
     }
 }
 

@@ -2,23 +2,184 @@ import Foundation
 import Observation
 import PresentationKit
 
-/// Bài trắc nghiệm chọn nghĩa đúng
+/// Một phiên học: lần lượt từng câu hỏi, chấm đúng/sai, cuối bài lưu kết quả (XP, phút học, chuỗi ngày, thẻ ôn tập)
 @MainActor @Observable
 public final class LessonViewModel {
-    public let word = "駅"
-    public let options = ["Nhà ga", "Sân bay", "Bệnh viện", "Trường học"]
-    public let answer = "Nhà ga"
-    public private(set) var picked: String?
-    public var checked: Bool { picked != nil }
-    public var correct: Bool { picked == answer }
-
-    private let speak: SpeakTextUseCase
-    public init(speak: SpeakTextUseCase) { self.speak = speak }
-
-    public func pick(_ option: String) {
-        guard !checked else { return }
-        picked = option
+    public enum Phase: Equatable {
+        case loading
+        case answering
+        case checked(correct: Bool)
+        case finished
+        case failed(String)
     }
 
-    public func playWord() async { await speak.execute(word, language: .japanese) }
+    /// nil = bài hiện tại trong lộ trình của ngôn ngữ đang học
+    public let lessonID: String?
+    public private(set) var phase: Phase = .loading
+    public private(set) var session: LessonSession?
+    public private(set) var index = 0
+    public private(set) var correctCount = 0
+    public private(set) var result: LessonResult?
+
+    // Câu trả lời đang nhập
+    public private(set) var selected: String?
+    /// Vị trí các mảnh đã chọn (bài sắp xếp câu), theo thứ tự chọn
+    public private(set) var built: [Int] = []
+    public var typed = ""
+    public private(set) var transcript = ""
+    public private(set) var listening = false
+    public private(set) var micDenied = false
+
+    private var startedAt = Date()
+    private let startLesson: StartLessonUseCase
+    private let finishLesson: FinishLessonUseCase
+    private let getCourseMap: GetCourseMapUseCase
+    private let preferences: LearningPreferencesUseCase
+    private let speakText: SpeakTextUseCase
+    private let recognize: RecognizeSpeechUseCase
+
+    public init(lessonID: String?, startLesson: StartLessonUseCase, finishLesson: FinishLessonUseCase,
+                getCourseMap: GetCourseMapUseCase, preferences: LearningPreferencesUseCase,
+                speak: SpeakTextUseCase, recognize: RecognizeSpeechUseCase) {
+        self.lessonID = lessonID; self.startLesson = startLesson; self.finishLesson = finishLesson
+        self.getCourseMap = getCourseMap; self.preferences = preferences; self.speakText = speak; self.recognize = recognize
+    }
+
+    // MARK: Trạng thái hiển thị
+
+    public var exercise: Exercise? {
+        guard let session, session.exercises.indices.contains(index) else { return nil }
+        return session.exercises[index]
+    }
+    public var total: Int { session?.exercises.count ?? 0 }
+    public var progress: Double { total == 0 ? 0 : Double(index) / Double(total) }
+    public var language: Language { session?.lesson.language ?? .english }
+    public var isChecked: Bool { if case .checked = phase { return true }; return false }
+    public var lastCorrect: Bool { phase == .checked(correct: true) }
+
+    /// Câu trả lời hiện tại dạng chuỗi để chấm
+    public var response: String {
+        guard let e = exercise else { return "" }
+        switch e.kind {
+        case .chooseMeaning, .chooseWord, .listenChoose, .fillBlank: return selected ?? ""
+        case .sentenceBuild: return built.map { e.options[$0] }.joined(separator: Exercise.tokenSeparator)
+        case .dictation: return typed
+        case .speaking: return transcript
+        }
+    }
+
+    public var canCheck: Bool {
+        guard phase == .answering, let e = exercise else { return false }
+        switch e.kind {
+        case .sentenceBuild: return !built.isEmpty
+        case .dictation: return !typed.trimmingCharacters(in: .whitespaces).isEmpty
+        case .speaking: return !transcript.isEmpty && !listening
+        default: return selected != nil
+        }
+    }
+
+    /// Đáp án đúng để hiện trong phần phản hồi
+    public var correctAnswerText: String {
+        guard let e = exercise else { return "" }
+        if e.kind == .sentenceBuild { return e.answerTokens.joined(separator: e.language == .english ? " " : "") }
+        return e.answer
+    }
+
+    // MARK: Hành động
+
+    public func load() async {
+        guard session == nil else { return }
+        phase = .loading
+        do {
+            let id: String
+            if let lessonID { id = lessonID } else {
+                let language = preferences.load().languages.first ?? .english
+                let map = try await getCourseMap.execute(language: language)
+                guard let current = map.first(where: { $0.state == .current }) ?? map.last else { throw DomainError.notFound }
+                id = current.id
+            }
+            session = try await startLesson.execute(lessonID: id)
+            startedAt = .now
+            phase = .answering
+        } catch {
+            phase = .failed(ErrorMessage.from(error))
+        }
+    }
+
+    public func select(_ option: String) {
+        guard phase == .answering else { return }
+        selected = option
+    }
+
+    public func tapToken(_ position: Int) {
+        guard phase == .answering, !built.contains(position) else { return }
+        built.append(position)
+    }
+
+    public func removeToken(_ position: Int) {
+        guard phase == .answering else { return }
+        built.removeAll { $0 == position }
+    }
+
+    public func check() {
+        guard canCheck, let e = exercise else { return }
+        let ok = ExerciseGrader.isCorrect(e, response: response)
+        if ok { correctCount += 1 }
+        phase = .checked(correct: ok)
+    }
+
+    /// Bỏ qua bài nói (không có micro, đang ở nơi ồn…): tính là chưa đúng nhưng không chặn bài học
+    public func skip() {
+        guard phase == .answering else { return }
+        Task { _ = await recognize.stop() }
+        listening = false
+        phase = .checked(correct: false)
+    }
+
+    public func next() async {
+        guard isChecked else { return }
+        selected = nil; built = []; typed = ""; transcript = ""
+        if index + 1 < total {
+            index += 1
+            phase = .answering
+            return
+        }
+        guard let session else { return }
+        do {
+            result = try await finishLesson.execute(session: session, correct: correctCount, startedAt: startedAt)
+            phase = .finished
+        } catch {
+            phase = .failed(ErrorMessage.from(error))
+        }
+    }
+
+    /// Đọc câu hỏi (bài nghe) hoặc từ đang hỏi
+    public func play(slow: Bool = false) async {
+        guard let e = exercise else { return }
+        let text: String
+        switch e.kind {
+        case .chooseWord, .sentenceBuild, .fillBlank: text = e.answer.replacingOccurrences(of: Exercise.tokenSeparator, with: " ")
+        default: text = e.prompt
+        }
+        await speakText.execute(text, language: e.language, rate: slow ? 0.6 : 0.9)
+    }
+
+    public func toggleListening() async {
+        if listening {
+            let text = await recognize.stop()
+            if !text.isEmpty { transcript = text }
+            listening = false
+            return
+        }
+        guard await recognize.requestAuthorization() else { micDenied = true; return }
+        transcript = ""
+        do {
+            try await recognize.start(language: language) { [weak self] partial in
+                Task { @MainActor in self?.transcript = partial }
+            }
+            listening = true
+        } catch {
+            micDenied = true
+        }
+    }
 }

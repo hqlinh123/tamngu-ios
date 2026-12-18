@@ -20,9 +20,9 @@ public struct CourseMapView: View {
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(Array(viewModel.lessons.enumerated()), id: \.element.id) { i, l in
                     HStack(spacing: 12) {
-                        PathNode(lesson: l) { if l.state != .locked { router.push(.lesson) } }
+                        PathNode(lesson: l) { if l.state != .locked { router.push(.lessonByID(l.id)) } }
                         if l.state == .current {
-                            Button("Bắt đầu · Bài \(l.index)") { router.push(.lesson) }
+                            Button("Bắt đầu · Bài \(l.index)") { router.push(.lessonByID(l.id)) }
                                 .font(TNFont.ui(13, .bold)).foregroundStyle(TNColor.onInverse)
                                 .padding(.horizontal, 12).padding(.vertical, 8)
                                 .background(TNColor.inverse, in: RoundedRectangle(cornerRadius: 12, style: .continuous))

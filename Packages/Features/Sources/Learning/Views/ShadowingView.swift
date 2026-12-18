@@ -45,7 +45,7 @@ public struct ShadowingView: View {
                     .frame(width: 80, height: 80).background(TNColor.ja, in: Circle())
                     .overlay(Circle().stroke(TNColor.jaTint, lineWidth: 8).padding(-8))
                     .accessibilityLabel("Đang ghi âm")
-                Button { router.push(.lessonComplete) } label: {
+                Button { router.pop() } label: {
                     Image(.chevron).font(.system(size: 20, weight: .semibold)).foregroundStyle(TNColor.onInverse)
                         .frame(width: 52, height: 52).background(TNColor.inverse, in: Circle())
                 }

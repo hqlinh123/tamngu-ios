@@ -6,6 +6,8 @@ public enum Route: Hashable, Sendable {
     case welcome, languagePick, placementTest, login, signup, forgotPassword, otpVerify(email: String)
     // Học
     case home, courseMap, lesson, writing, review, speaking, dictation, sentenceBuild, fillBlank, shadowing, lessonComplete
+    /// Mở một bài cụ thể trong lộ trình (id dạng "en.travel.2")
+    case lessonByID(String)
     case progress, reminders, lockScreenPreview
     // Từ vựng & đọc
     case vocabulary, wordDetail(id: String), searchResults(query: String), autoDecks, emptyVocabulary

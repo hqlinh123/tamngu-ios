@@ -13,19 +13,19 @@ public struct LessonCompleteView: View {
                 Image(.trophy).font(.system(size: 70)).foregroundStyle(TNColor.warning)
                     .frame(width: 150, height: 150).background(TNColor.warningTint, in: Circle())
                 VStack(spacing: 6) {
-                    Text("Hoàn thành bài học!").font(TNFont.ui(30, .bold))
-                    Text("Đặt phòng khách sạn · Unit 4").font(TNFont.ui(15)).foregroundStyle(TNColor.ink3)
+                    Text(viewModel.praise).font(TNFont.ui(30, .bold))
+                    Text(viewModel.title).font(TNFont.ui(15)).foregroundStyle(TNColor.ink3)
                 }
                 HStack(spacing: 10) {
                     stat("+\(viewModel.result.xp)", "XP", TNColor.enInk)
-                    stat("\(Int(viewModel.result.accuracy * 100))%", "chính xác", TNColor.successInk)
+                    stat("\(viewModel.accuracyPercent)%", "chính xác", TNColor.successInk)
                     stat("\(viewModel.result.newWords)", "từ mới", TNColor.jaInk)
                 }
                 HStack(spacing: 12) {
                     Image(.flame).font(.system(size: 26)).foregroundStyle(TNColor.streakInk)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Chuỗi \(viewModel.result.streak) ngày!").font(TNFont.ui(16, .bold)).foregroundStyle(TNColor.streakInk)
-                        Text("Đã đạt mục tiêu hôm nay").font(TNFont.ui(13)).foregroundStyle(TNColor.tipInk)
+                        Text("Quay lại ngày mai để giữ chuỗi nhé").font(TNFont.ui(13)).foregroundStyle(TNColor.tipInk)
                     }
                     Spacer()
                 }
@@ -39,7 +39,6 @@ public struct LessonCompleteView: View {
             .padding(.horizontal, 20).padding(.top, 40).padding(.bottom, 8)
         }
         .tnScreen()
-        .task { await viewModel.load() }
         .sensoryFeedback(.success, trigger: viewModel.result.xp)
     }
 
@@ -51,6 +50,6 @@ public struct LessonCompleteView: View {
 }
 
 #Preview {
-    NavigationStack { LessonCompleteView(viewModel: UseCases.preview.makeLessonCompleteViewModel()) }
+    NavigationStack { LessonCompleteView(viewModel: LessonCompleteViewModel(result: LessonResult(xp: 25, accuracy: 0.92, newWords: 4, streak: 3), title: "Chào hỏi · Bài 1")) }
         .environment(Router())
 }

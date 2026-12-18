@@ -32,7 +32,8 @@ struct RouteDestination: View {
         // Học
         case .home: HomeView(viewModel: container.useCases.makeHomeViewModel())
         case .courseMap: CourseMapView(viewModel: container.useCases.makeCourseMapViewModel())
-        case .lesson: LessonView(viewModel: container.useCases.makeLessonViewModel())
+        case .lesson: LessonView(viewModel: container.useCases.makeLessonViewModel(lessonID: nil))
+        case .lessonByID(let id): LessonView(viewModel: container.useCases.makeLessonViewModel(lessonID: id))
         case .writing: WritingView(viewModel: container.useCases.makeWritingViewModel())
         case .review: ReviewView(viewModel: container.useCases.makeReviewViewModel())
         case .speaking: SpeakingView(viewModel: container.useCases.makeSpeakingViewModel())

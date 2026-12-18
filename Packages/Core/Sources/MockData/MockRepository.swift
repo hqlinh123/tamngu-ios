@@ -32,6 +32,18 @@ public struct MockRepository: AuthRepository, UserRepository, LearningRepository
     }
 
     // Vocabulary
+    public func session(lessonID: String) async throws -> LessonSession {
+        let entries = SampleData.words.prefix(4).map { VocabularyEntry(word: $0, sentences: [:]) }
+        let pool = SampleData.words.map { VocabularyEntry(word: $0, sentences: [:]) }
+        return LessonSession(lesson: SampleData.currentLesson,
+                             exercises: ExerciseGenerator.make(lessonID: lessonID, language: .japanese, lessonWords: Array(entries), pool: pool),
+                             words: entries.map(\.word))
+    }
+    public func complete(session: LessonSession, correct: Int, minutes: Int) async throws -> LessonResult {
+        let total = max(1, session.exercises.count)
+        return LessonResult(xp: ExerciseGrader.xp(correct: correct, total: total), accuracy: Double(correct) / Double(total),
+                            newWords: session.words.count, streak: SampleData.user.streakDays + 1)
+    }
     public func wordOfTheDay() async throws -> Word { SampleData.station }
     public func word(id: String) async throws -> Word {
         guard let w = SampleData.words.first(where: { $0.id == id }) else { throw DomainError.notFound }

@@ -27,6 +27,22 @@ public struct GetCourseMapUseCase: Sendable {
     public init(learning: LearningRepository) { self.learning = learning }
 }
 
+public struct StartLessonUseCase: Sendable {
+    public let learning: LearningRepository
+    public init(learning: LearningRepository) { self.learning = learning }
+    public func execute(lessonID: String) async throws -> LessonSession { try await learning.session(lessonID: lessonID) }
+}
+
+public struct FinishLessonUseCase: Sendable {
+    public let learning: LearningRepository
+    public init(learning: LearningRepository) { self.learning = learning }
+    /// - Parameter startedAt: lúc bắt đầu bài, để tính số phút học (tối thiểu 1 phút)
+    public func execute(session: LessonSession, correct: Int, startedAt: Date, now: Date = .now) async throws -> LessonResult {
+        let minutes = max(1, Int((now.timeIntervalSince(startedAt) / 60).rounded()))
+        return try await learning.complete(session: session, correct: correct, minutes: minutes)
+    }
+}
+
 public struct CompleteLessonUseCase: Sendable {
     public let learning: LearningRepository
     public func execute(lessonID: String, correct: Int, total: Int) async throws -> LessonResult {

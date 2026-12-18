@@ -4,27 +4,32 @@ import Domain
 import DataLayer
 import MockData
 
-/// Composition root: nơi duy nhất chọn hiện thực cụ thể (Data hay MockData) cho từng Repository/Service
-/// rồi gói vào `UseCases`. Các module tính năng chỉ nhận ViewModel qua `useCases.make…ViewModel()`.
+/// Composition root: nơi duy nhất chọn hiện thực cụ thể cho từng Repository/Service rồi gói vào `UseCases`.
+/// Các module tính năng chỉ nhận ViewModel qua `useCases.make…ViewModel()`.
 @MainActor @Observable
 final class AppContainer {
     let useCases: UseCases
     var preferences: PreferencesRepository { useCases.preferences }
 
     init(useMockData: Bool = AppConfig.useMockData) {
-        let mock = MockRepository()
-        let api = APIClient(baseURL: AppConfig.apiBaseURL)
+        if useMockData {
+            useCases = .mock
+            return
+        }
+        // Giai đoạn 1: học, ôn tập, từ vựng, tiến độ, bài đọc, trò chơi chạy trên máy với dữ liệu thật
+        let local = LocalRepository(content: BundledContentSource(), store: FileProgressStore())
+        // Giai đoạn 2–3 (cần máy chủ): AI, giáo viên 1-1, lịch sử thanh toán — tạm dùng dữ liệu mẫu
+        let pending = MockRepository()
 
-        // Có API thật cho repository nào thì đổi repository đó; phần còn lại vẫn dùng dữ liệu mẫu
         useCases = UseCases(
-            auth: useMockData ? mock : RemoteAuthRepository(api: api, tokens: .shared),
-            user: mock,
-            learning: mock,
-            vocabulary: useMockData ? mock : RemoteVocabularyRepository(api: api),
-            content: mock,
-            ai: mock,
-            tutors: mock,
-            billing: mock,
+            auth: LocalAuthRepository(store: local.store, profile: { try await local.profile() }),
+            user: local,
+            learning: local,
+            vocabulary: local,
+            content: local,
+            ai: pending,
+            tutors: pending,
+            billing: pending,
             preferences: UserDefaultsPreferencesRepository(),
             purchases: StoreKitPurchaseService(),
             reminders: LocalReminderScheduler(),

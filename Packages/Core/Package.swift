@@ -18,9 +18,10 @@ let package = Package(
     ],
     targets: [
         .target(name: "Domain"),
-        .target(name: "DataLayer", dependencies: ["Domain"]),
+        .target(name: "DataLayer", dependencies: ["Domain"], resources: [.process("Resources")]),
         .target(name: "MockData", dependencies: ["Domain"]),
         .target(name: "DesignSystem"),
         .testTarget(name: "DomainTests", dependencies: ["Domain", "MockData"]),
+        .testTarget(name: "DataLayerTests", dependencies: ["DataLayer", "Domain"]),
     ]
 )

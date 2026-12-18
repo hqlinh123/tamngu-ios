@@ -3,11 +3,15 @@ import Foundation
 // MARK: - Báo & trò chơi
 
 
-public struct Article: Identifiable, Hashable, Sendable {
+public struct Article: Identifiable, Hashable, Codable, Sendable {
     public let id: String; public var language: Language; public var title: String; public var vietnameseTitle: String
     public var level: String; public var minutes: Int; public var glyph: String
-    public init(id: String, language: Language, title: String, vietnameseTitle: String, level: String, minutes: Int, glyph: String) {
-        self.id = id; self.language = language; self.title = title; self.vietnameseTitle = vietnameseTitle; self.level = level; self.minutes = minutes; self.glyph = glyph
+    /// Nội dung bài: mỗi đoạn là một câu gốc + cách đọc + nghĩa tiếng Việt
+    public var paragraphs: [Sentence]
+    public init(id: String, language: Language, title: String, vietnameseTitle: String, level: String, minutes: Int, glyph: String,
+                paragraphs: [Sentence] = []) {
+        self.id = id; self.language = language; self.title = title; self.vietnameseTitle = vietnameseTitle; self.level = level
+        self.minutes = minutes; self.glyph = glyph; self.paragraphs = paragraphs
     }
 }
 

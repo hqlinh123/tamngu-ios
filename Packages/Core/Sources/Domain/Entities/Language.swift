@@ -33,3 +33,6 @@ public enum Language: String, CaseIterable, Codable, Sendable, Hashable, Identif
 public enum Proficiency: String, CaseIterable, Codable, Sendable {
     case beginner = "Mới bắt đầu", elementary = "Sơ cấp", intermediate = "Trung cấp", advanced = "Nâng cao"
 }
+
+/// Cho phép dùng Language làm khoá của dictionary khi mã hoá JSON (thành object {"en": …})
+extension Language: CodingKeyRepresentable {}

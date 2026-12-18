@@ -43,6 +43,8 @@ public struct UseCases: Sendable {
     public var getHomeDashboard: GetHomeDashboardUseCase { .init(user: user, learning: learning, vocabulary: vocabulary) }
     public var getCourseMap: GetCourseMapUseCase { .init(learning: learning) }
     public var completeLesson: CompleteLessonUseCase { .init(learning: learning) }
+    public var startLesson: StartLessonUseCase { .init(learning: learning) }
+    public var finishLesson: FinishLessonUseCase { .init(learning: learning) }
     public var speakText: SpeakTextUseCase { .init(speech: speech) }
     public var updateReminders: UpdateRemindersUseCase { .init(scheduler: reminders) }
 

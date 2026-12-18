@@ -14,13 +14,12 @@ public struct HomeView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "vi_VN"))))
                         .font(TNFont.ui(13)).foregroundStyle(TNColor.ink3)
-                    Text("Chào buổi sáng").font(TNFont.ui(26, .bold))
+                    Text(viewModel.greeting).font(TNFont.ui(26, .bold)).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer()
                 Button { router.push(.reminders) } label: {
                     Image(.bell).font(.system(size: 18, weight: .semibold)).frame(width: 44, height: 44)
                         .background(TNColor.surface, in: Circle()).overlay(Circle().stroke(TNColor.line))
-                        .overlay(alignment: .topTrailing) { Circle().fill(TNColor.ja).frame(width: 9, height: 9).overlay(Circle().stroke(TNColor.surface, lineWidth: 2)).offset(x: -9, y: 9) }
                 }
                 .buttonStyle(.plain).accessibilityLabel("Nhắc nhở học")
                 Button { router.push(.profile) } label: { InitialAvatar(String(viewModel.user.name.prefix(1)), size: 44, inverse: true) }
@@ -31,17 +30,25 @@ public struct HomeView: View {
 
             // Mục tiêu hôm nay
             HStack(spacing: 16) {
-                TNRing(Double(viewModel.user.todayMinutes) / Double(viewModel.user.dailyGoalMinutes)) {
-                    Text("\(viewModel.user.todayMinutes)/\(viewModel.user.dailyGoalMinutes)").font(TNFont.ui(15, .bold))
+                TNRing(min(1, viewModel.goalProgress)) {
+                    VStack(spacing: 0) {
+                        Text("\(viewModel.user.todayMinutes)").font(TNFont.ui(18, .bold))
+                        Text("/\(viewModel.user.dailyGoalMinutes) phút").font(TNFont.ui(10)).foregroundStyle(TNColor.ink3)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Đã học \(viewModel.user.todayMinutes) trên \(viewModel.user.dailyGoalMinutes) phút hôm nay")
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Mục tiêu hôm nay").font(TNFont.ui(15, .semibold))
-                        Text("Còn \(viewModel.user.dailyGoalMinutes - viewModel.user.todayMinutes) phút để giữ chuỗi \(viewModel.user.streakDays) ngày")
+                        Text(viewModel.goalText)
                             .font(TNFont.ui(13)).foregroundStyle(TNColor.ink3)
                     }
                     HStack(spacing: 6) {
-                        ForEach(weekdays.indices, id: \.self) { i in DayDot(label: weekdays[i], state: i < 3 ? .done : (i == 3 ? .today : .future)) }
+                        ForEach(weekdays.indices, id: \.self) { i in
+                            let s = viewModel.weekStates[i]
+                            DayDot(label: weekdays[i], state: s == .done ? .done : (s == .today ? .today : .future), isToday: i == viewModel.todayIndex)
+                        }
                     }
                 }
             }
@@ -57,7 +64,7 @@ public struct HomeView: View {
                     Text(viewModel.lesson.title).font(TNFont.ui(22, .bold))
                     Text("Bài \(viewModel.lesson.index) / \(viewModel.lesson.total) · khoảng \(viewModel.lesson.minutes) phút").font(TNFont.ui(14))
                 }
-                TNProgressBar(Double(viewModel.lesson.index - 1) / Double(viewModel.lesson.total) + 0.17, color: .white, track: .white.opacity(0.3), height: 8)
+                TNProgressBar(viewModel.lesson.total == 0 ? 0 : Double(viewModel.lesson.index - 1) / Double(viewModel.lesson.total), color: .white, track: .white.opacity(0.3), height: 8)
                 Button { router.push(.lessonByID(viewModel.lesson.id)) } label: { TNIconLabel("Học tiếp", icon: .play) }
                     .buttonStyle(TNPrimaryButtonStyle(background: .white, foreground: Color(hex: 0x16181D), height: 48))
             }
@@ -67,7 +74,7 @@ public struct HomeView: View {
             TNSectionTitle("Ôn tập hôm nay").padding(.top, 4)
             HStack(spacing: 12) {
                 ReviewTile(icon: .cards, tone: .ja, value: "\(viewModel.dueCount) từ", label: "Thẻ ghi nhớ đến hạn") { router.push(.review) }
-                ReviewTile(icon: .mic, tone: .zh, value: "5 phút", label: "Luyện nói cùng AI") { router.push(.speaking) }
+                ReviewTile(icon: .mic, tone: .zh, value: "6 câu", label: "Luyện nói theo câu mẫu") { router.push(.speaking) }
             }
         }
         .tnScreen()

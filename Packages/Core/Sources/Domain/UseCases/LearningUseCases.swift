@@ -5,7 +5,11 @@ public struct HomeDashboard: Sendable {
     public var user: UserProfile
     public var currentLesson: Lesson
     public var dueReviewCount: Int
-    public init(user: UserProfile, currentLesson: Lesson, dueReviewCount: Int) { self.user = user; self.currentLesson = currentLesson; self.dueReviewCount = dueReviewCount }
+    /// Số phút học từng ngày tuần này, Thứ Hai → Chủ Nhật
+    public var weekMinutes: [Int]
+    public init(user: UserProfile, currentLesson: Lesson, dueReviewCount: Int, weekMinutes: [Int] = Array(repeating: 0, count: 7)) {
+        self.user = user; self.currentLesson = currentLesson; self.dueReviewCount = dueReviewCount; self.weekMinutes = weekMinutes
+    }
 }
 
 public struct GetHomeDashboardUseCase: Sendable {
@@ -16,7 +20,8 @@ public struct GetHomeDashboardUseCase: Sendable {
         async let profile = user.profile()
         async let lesson = learning.currentLesson(for: language)
         async let due = vocabulary.dueCards()
-        return try await HomeDashboard(user: profile, currentLesson: lesson, dueReviewCount: due.count)
+        async let week = user.weeklyMinutes()
+        return try await HomeDashboard(user: profile, currentLesson: lesson, dueReviewCount: due.count, weekMinutes: week)
     }
     public init(user: UserRepository, learning: LearningRepository, vocabulary: VocabularyRepository) { self.user = user; self.learning = learning; self.vocabulary = vocabulary }
 }
@@ -36,10 +41,17 @@ public struct StartLessonUseCase: Sendable {
 public struct FinishLessonUseCase: Sendable {
     public let learning: LearningRepository
     public init(learning: LearningRepository) { self.learning = learning }
-    /// - Parameter startedAt: lúc bắt đầu bài, để tính số phút học (tối thiểu 1 phút)
+    /// - Parameter startedAt: lúc bắt đầu bài, để tính số phút học
     public func execute(session: LessonSession, correct: Int, startedAt: Date, now: Date = .now) async throws -> LessonResult {
-        let minutes = max(1, Int((now.timeIntervalSince(startedAt) / 60).rounded()))
-        return try await learning.complete(session: session, correct: correct, minutes: minutes)
+        try await learning.complete(session: session, correct: correct, minutes: Self.minutes(session: session, startedAt: startedAt, now: now))
+    }
+
+    /// Số phút tính vào mục tiêu: thời gian thật, nhưng không quá thời lượng hợp lý của bài
+    /// (để bài mở rồi bỏ đi làm việc khác không bị cộng cả tiếng đồng hồ). Tối thiểu 1 phút.
+    public static func minutes(session: LessonSession, startedAt: Date, now: Date) -> Int {
+        let elapsed = Int((now.timeIntervalSince(startedAt) / 60).rounded())
+        let cap = max(session.lesson.minutes, session.exercises.count) + 2
+        return min(max(1, elapsed), cap)
     }
 }
 

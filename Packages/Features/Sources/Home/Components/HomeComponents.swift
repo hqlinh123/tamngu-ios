@@ -4,12 +4,15 @@ import PresentationKit
 public struct DayDot: View {
     public enum State { case done, today, future }
     public let label: String; public let state: State
+    /// Hôm nay (dù đã học hay chưa) có viền để dễ nhận ra
+    public var isToday = false
     public var body: some View {
         Text(label).font(TNFont.ui(11, state == .future ? .regular : .semibold))
             .foregroundStyle(state == .done ? .white : (state == .today ? TNColor.enText : TNColor.ink3))
             .frame(width: 26, height: 26)
             .background(state == .done ? TNColor.en : (state == .today ? TNColor.surface : TNColor.subtle), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(state == .today ? TNColor.en : .clear, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(isToday ? (state == .done ? TNColor.enText : TNColor.en) : .clear, lineWidth: 2))
+            .accessibilityLabel("\(label), \(state == .done ? "đã học" : isToday ? "hôm nay, chưa học" : state == .future ? "chưa tới" : "không học")")
     }
 }
 

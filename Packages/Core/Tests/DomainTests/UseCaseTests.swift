@@ -56,4 +56,14 @@ final class UseCaseTests: XCTestCase {
             XCTAssertEqual(error as? DomainError, .aiLimitReached)
         }
     }
+
+    func testLessonMinutesAreCapped() {
+        let lesson = Lesson(id: "en.x.1", unit: 1, unitTitle: "U", title: "T", index: 1, total: 2, minutes: 6, language: .english, state: .current)
+        let ex = (0..<8).map { Exercise(id: "\($0)", kind: .chooseMeaning, language: .english, wordID: "w", prompt: "p", answer: "a") }
+        let session = LessonSession(lesson: lesson, exercises: ex, words: [])
+        let start = Date(timeIntervalSince1970: 0)
+        XCTAssertEqual(FinishLessonUseCase.minutes(session: session, startedAt: start, now: start.addingTimeInterval(20)), 1)
+        XCTAssertEqual(FinishLessonUseCase.minutes(session: session, startedAt: start, now: start.addingTimeInterval(5 * 60)), 5)
+        XCTAssertEqual(FinishLessonUseCase.minutes(session: session, startedAt: start, now: start.addingTimeInterval(45 * 60)), 10)
+    }
 }

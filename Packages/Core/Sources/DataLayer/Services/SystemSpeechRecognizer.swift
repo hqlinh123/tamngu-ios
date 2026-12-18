@@ -47,12 +47,18 @@ public final class SystemSpeechRecognizer: SpeechRecognitionService, @unchecked 
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
+        // Ưu tiên nhận dạng trên máy (riêng tư, không cần mạng). Simulator thường báo hỗ trợ nhưng không ra kết quả → dùng nhận dạng của Apple.
+        #if !targetEnvironment(simulator)
         if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+        #endif
 
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in request.append(buffer) }
 
         lock.withLock { latest = ""; self.request = request }
-        let task = recognizer.recognitionTask(with: request) { [weak self] result, _ in
+        let task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            #if DEBUG
+            if let error { print("[Speech] lỗi nhận dạng: \(error.localizedDescription)") }
+            #endif
             guard let self, let result else { return }
             let text = result.bestTranscription.formattedString
             self.lock.withLock { self.latest = text }

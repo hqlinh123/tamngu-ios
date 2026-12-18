@@ -177,6 +177,9 @@ public struct LessonView: View {
                 if viewModel.micDenied {
                     Text("Cần quyền micro và nhận dạng giọng nói. Bật trong Cài đặt › Tam Ngữ, hoặc bấm Bỏ qua.")
                         .font(TNFont.ui(13)).foregroundStyle(TNColor.jaInk).multilineTextAlignment(.center)
+                } else if viewModel.heardNothing {
+                    Text("Chưa nghe được gì. Nói to, rõ và gần micro rồi thử lại, hoặc bấm Bỏ qua. Trên Simulator: bật micro của Mac trong menu I/O ▸ Audio Input của Simulator.")
+                        .font(TNFont.ui(13)).foregroundStyle(TNColor.jaInk).multilineTextAlignment(.center)
                 } else if let e = viewModel.micError {
                     Text(e + " Hoặc bấm Bỏ qua.").font(TNFont.ui(13)).foregroundStyle(TNColor.jaInk).multilineTextAlignment(.center)
                 }
@@ -207,7 +210,7 @@ public struct LessonView: View {
                 if e.kind == .speaking || e.kind == .listenChoose || e.kind == .dictation {
                     Button("Bỏ qua") { viewModel.skip() }.buttonStyle(TNOutlineButtonStyle(height: 54)).frame(width: 110)
                 }
-                Button("Kiểm tra") { typing = false; viewModel.check() }
+                Button(e.kind == .speaking && viewModel.listening ? "Dừng & kiểm tra" : "Kiểm tra") { typing = false; Task { await viewModel.submit() } }
                     .buttonStyle(.tnAccent(e.language.tone.solid)).disabled(!viewModel.canCheck)
                     .opacity(viewModel.canCheck ? 1 : 0.5)
             }

@@ -28,6 +28,8 @@ public final class LessonViewModel {
     public var typed = ""
     public private(set) var transcript = ""
     public private(set) var listening = false
+    /// Đã ghi âm xong nhưng máy không nhận ra chữ nào
+    public private(set) var heardNothing = false
     public private(set) var micDenied = false
     /// Lỗi khi bật micro (không có micro, nhận dạng chưa sẵn sàng…)
     public private(set) var micError: String?
@@ -75,7 +77,8 @@ public final class LessonViewModel {
         switch e.kind {
         case .sentenceBuild: return !built.isEmpty
         case .dictation: return !typed.trimmingCharacters(in: .whitespaces).isEmpty
-        case .speaking: return !transcript.isEmpty && !listening
+        // Đang ghi âm cũng bấm được: "Kiểm tra" sẽ dừng ghi rồi chấm
+        case .speaking: return listening || !transcript.isEmpty
         default: return selected != nil
         }
     }
@@ -130,6 +133,16 @@ public final class LessonViewModel {
         phase = .checked(correct: ok)
     }
 
+    /// Nút "Kiểm tra": bài nói đang ghi âm thì dừng trước, không nghe được gì thì báo thay vì chấm sai
+    public func submit() async {
+        guard canCheck, let e = exercise else { return }
+        if e.kind == .speaking {
+            if listening { await toggleListening() }
+            guard !transcript.isEmpty else { heardNothing = true; return }
+        }
+        check()
+    }
+
     /// Bỏ qua bài nói (không có micro, đang ở nơi ồn…): tính là chưa đúng nhưng không chặn bài học
     public func skip() {
         guard phase == .answering else { return }
@@ -140,7 +153,7 @@ public final class LessonViewModel {
 
     public func next() async {
         guard isChecked else { return }
-        selected = nil; built = []; typed = ""; transcript = ""
+        selected = nil; built = []; typed = ""; transcript = ""; heardNothing = false
         if index + 1 < total {
             index += 1
             phase = .answering
@@ -171,10 +184,11 @@ public final class LessonViewModel {
             let text = await recognize.stop()
             if !text.isEmpty { transcript = text }
             listening = false
+            heardNothing = transcript.isEmpty
             return
         }
         guard await recognize.requestAuthorization() else { micDenied = true; return }
-        transcript = ""; micError = nil
+        transcript = ""; micError = nil; heardNothing = false
         do {
             try await recognize.start(language: language) { [weak self] partial in
                 Task { @MainActor in self?.transcript = partial }

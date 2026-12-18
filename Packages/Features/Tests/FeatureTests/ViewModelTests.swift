@@ -143,4 +143,35 @@ final class ViewModelTests: XCTestCase {
         await again.load()
         XCTAssertTrue(again.subtitle(.mainStudy).hasPrefix("06:45"))
     }
+
+    /// Bài nói: "Kiểm tra" bấm được cả khi đang ghi âm; không nghe được gì thì báo, không khoá nút mãi
+    func speakingVM(_ heard: String) async -> LessonViewModel? {
+        let mock = UseCases.mock
+        let useCases = UseCases(auth: mock.auth, user: mock.user, learning: mock.learning, vocabulary: mock.vocabulary, content: mock.content,
+                                ai: mock.ai, tutors: mock.tutors, billing: mock.billing, preferences: mock.preferences, purchases: mock.purchases,
+                                reminders: mock.reminders, speech: mock.speech, recognizer: MockSpeechRecognizer(text: heard))
+        let vm = useCases.makeLessonViewModel(lessonID: "ja.travel.1")
+        await vm.load()
+        while let e = vm.exercise, e.kind != .speaking, vm.phase != .finished { vm.skip(); await vm.next() }
+        return vm.exercise?.kind == .speaking ? vm : nil
+    }
+
+    func testSpeakingCheckWhileListeningAndHeardNothing() async throws {
+        guard let vm = await speakingVM("") else { throw XCTSkip("Bài mẫu không có dạng luyện nói") }
+        XCTAssertFalse(vm.canCheck)
+        await vm.toggleListening()
+        XCTAssertTrue(vm.listening)
+        XCTAssertTrue(vm.canCheck, "Đang ghi âm vẫn bấm Kiểm tra được")
+        await vm.submit()
+        XCTAssertFalse(vm.listening)
+        XCTAssertTrue(vm.heardNothing)
+        XCTAssertEqual(vm.phase, .answering, "Không nghe được gì thì không chấm sai")
+
+        guard let ok = await speakingVM("__ANSWER__") else { return }
+        let answer = ok.exercise!.answer
+        let vm2 = await speakingVM(answer)!
+        await vm2.toggleListening()
+        await vm2.submit()
+        XCTAssertEqual(vm2.phase, .checked(correct: true))
+    }
 }

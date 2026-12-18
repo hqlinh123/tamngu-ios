@@ -1,0 +1,47 @@
+/** Định dạng số kiểu Việt Nam: 12 480 */
+export function num(n: number | null | undefined) {
+  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  return Math.round(n).toLocaleString('vi-VN').replace(/\./g, ' ');
+}
+
+export function pct(v: number | null | undefined, digits = 0) {
+  if (v === null || v === undefined || Number.isNaN(v)) return '—';
+  return `${(v * 100).toFixed(digits).replace('.', ',')}%`;
+}
+
+export function vnd(n: number | null | undefined) {
+  if (n === null || n === undefined) return '—';
+  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace('.', ',')} tỷ ₫`;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',')} triệu ₫`;
+  return `${num(n)} ₫`;
+}
+
+export function dateTime(iso: string | null | undefined) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+export function date(iso: string | null | undefined) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+/** "2026-12-18" → "18/12" */
+export function shortDay(day: string) {
+  const [, m, d] = day.split('-');
+  return `${d}/${m}`;
+}
+
+export const LANG_NAME: Record<string, string> = { en: 'Anh', ja: 'Nhật', zh: 'Trung' };
+export const STATUS_NAME: Record<string, string> = {
+  DRAFT: 'Bản nháp', PENDING_REVIEW: 'Chờ duyệt', APPROVED: 'Đã duyệt', ARCHIVED: 'Lưu trữ',
+};
+export const ROLE_NAME: Record<string, string> = { OWNER: 'Chủ sở hữu', EDITOR: 'Biên tập', VIEWER: 'Chỉ xem' };
+export const ACTION_NAME: Record<string, string> = {
+  create: 'thêm', update: 'sửa', delete: 'xoá', approve: 'duyệt', reject: 'từ chối', publish: 'xuất bản', import: 'nhập', login: 'đăng nhập',
+};
+export const ENTITY_NAME: Record<string, string> = {
+  word: 'từ', unit: 'bộ từ', lesson: 'bài học', article: 'bài đọc', audio: 'audio', ai_item: 'nội dung AI', app_user: 'người dùng',
+  admin: 'tài khoản quản trị', setting: 'cài đặt', release: 'bản nội dung', tutor: 'giáo viên', booking: 'lịch học',
+};

@@ -10,7 +10,7 @@ public struct CheckAIQuotaUseCase: Sendable {
         return try? await ai.remainingFreeTurns()
     }
 
-    /// Chỉ chặn khi máy chủ nói rõ đã hết lượt. Không hỏi được máy chủ (mất mạng, máy chủ lỗi)
+    /// Chỉ chặn khi máy chủ nói rõ đã hết lượt (remaining == 0). Không hỏi được máy chủ (mất mạng, máy chủ lỗi)
     /// thì vẫn gửi — máy chủ tự kiểm tra lượt lần nữa và trả lỗi đúng nếu cần.
     public func ensureAvailable() async throws {
         if await purchases.hasActivePremium() { return }

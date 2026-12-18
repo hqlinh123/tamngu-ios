@@ -5,7 +5,8 @@ import Domain
 public typealias HTTPFetch = @Sendable (URLRequest) async throws -> (Data, Int)
 
 public enum HTTP {
-    public static let urlSession: HTTPFetch = { request in
+    /// URLSession thật; bản Debug ghi log request/response (xem `HTTPLog`)
+    public static let urlSession: HTTPFetch = HTTPLog.wrap { request in
         let (data, response) = try await URLSession.shared.data(for: request)
         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
     }

@@ -98,11 +98,61 @@ Tên scheme có thể khác tuỳ phiên bản Xcode. Xem danh sách bằng `xco
 
 Tính năng mới hoàn toàn: thêm tên vào mảng `features` trong `Packages/Features/Package.swift`, rồi thêm product đó vào target TamNgu (**General → Frameworks, Libraries…** → **+**).
 
-## Nối backend thật
+## Backend và trang quản trị (CMS)
 
-- Đổi `AppConfig.useMockData = false`. `AppContainer` sẽ dùng `RemoteAuthRepository` và `RemoteVocabularyRepository` (đã viết sẵn).
-- Các repository còn lại viết theo cùng mẫu: `Remote…Repository` + DTO + `Endpoint`, đặt trong `DataLayer`.
-- Lỗi mạng được `APIClient` đổi thành `DomainError.offline / .unauthorized / .server`, nên Presentation không cần biết tới DataLayer.
+Repo có thêm hai thư mục chạy độc lập với app iOS:
+
+| Thư mục | Công nghệ | Vai trò |
+|---|---|---|
+| `backend/` | NestJS 11 · Prisma 6 · PostgreSQL 16 | API quản trị (`/v1/admin/*`, cần đăng nhập) và API cho app (`/v1/content/latest`, `/v1/config`, `/v1/events`) |
+| `admin/` | Next.js 15 · React 19 | Web quản trị theo mockup AdminCMS / AdminAnalytics |
+
+### Chạy trên máy
+
+```bash
+# 1. Cơ sở dữ liệu (hoặc dùng PostgreSQL có sẵn)
+docker run -d --name tamngu-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=tamngu -p 5432:5432 postgres:16
+
+# 2. Backend — http://localhost:4000 (tài liệu API: /docs)
+cd backend
+cp .env.example .env          # đổi JWT_SECRET và ADMIN_PASSWORD (≥ 10 ký tự)
+npm ci
+npx prisma migrate deploy     # tạo bảng
+npm run db:seed               # tạo tài khoản quản trị đầu tiên + nạp 48 từ, 6 chủ đề, 3 bài đọc từ course.json
+npm run start:dev
+
+# 3. Trang quản trị — http://localhost:3000
+cd ../admin
+cp .env.example .env.local    # API_URL=http://localhost:4000
+npm ci
+npm run dev
+```
+
+Đăng nhập bằng `ADMIN_EMAIL` / `ADMIN_PASSWORD` trong `backend/.env`.
+
+### Trang quản trị có gì
+
+- **Tổng quan**: số liệu chính, việc cần làm (AI chờ duyệt, từ thiếu audio), thao tác gần đây.
+- **Bài học**: chủ đề → bài học → từ; thêm, sửa, sắp xếp, chuyển bài; **Xuất bản** thành một phiên bản nội dung (xem trước trước khi xuất bản, có lịch sử).
+- **Từ vựng**: tìm kiếm, lọc theo ngôn ngữ/cấp/trạng thái, thêm/sửa từ với câu ví dụ 3 thứ tiếng, đổi trạng thái hàng loạt, nhập/xuất CSV (có chạy thử).
+- **Audio**: danh sách từ thiếu phát âm theo từng ngôn ngữ, tải lên/xoá file.
+- **Duyệt AI**: hàng đợi nội dung AI tạo — xem trước, sửa, duyệt hoặc từ chối kèm ghi chú.
+- **Bài đọc**: báo tam ngữ theo đoạn (câu gốc, cách đọc, nghĩa).
+- **Người dùng**: tìm kiếm, cấp/huỷ Premium, khoá tài khoản; danh sách giao dịch.
+- **Giáo viên 1-1**: hồ sơ, học phí, lịch học và trạng thái thanh toán.
+- **Thống kê**: người học mỗi ngày, tỷ lệ giữ chân D1–D30, phễu chuyển đổi, bài hay bị bỏ dở, doanh thu.
+- **Cài đặt**: cấu hình app (lượt AI miễn phí, phiên bản tối thiểu, thông báo bảo trì…), tài khoản quản trị 3 vai trò (Chủ sở hữu / Biên tập / Chỉ xem), nhật ký thao tác.
+
+### App iOS nhận nội dung từ CMS thế nào
+
+- Mỗi lần mở app, `RemoteContentSource` hỏi `GET /v1/content/latest?since=<phiên bản đang có>`. Có bản mới thì kiểm tra hợp lệ, lưu xuống máy và dùng từ lần đọc sau; mất mạng thì học bằng bản đã tải hoặc bản đóng gói trong app.
+- `RemoteEventReporter` ghi sự kiện (mở app, bắt đầu/hoàn thành bài) vào hàng đợi trên máy và gửi theo lô lên `POST /v1/events` — chỉ kèm mã thiết bị ngẫu nhiên. Trang Thống kê tính từ dữ liệu này.
+- Khi phát triển, trỏ app về backend trên máy: **Edit Scheme ▸ Run ▸ Arguments ▸ Environment Variables** thêm `TN_API_URL = http://localhost:4000/v1` (chỉ có hiệu lực ở bản Debug).
+- Đăng nhập tài khoản người học, AI, giáo viên 1-1 và đồng bộ tiến độ qua máy chủ thuộc giai đoạn 2–3; hiện các phần này vẫn dùng dữ liệu mẫu (`MockRepository`).
+
+### Kiểm thử tự động
+
+Workflow **Backend & Admin CI** (`.github/workflows/web.yml`) chạy trên PostgreSQL thật: kiểm tra migration khớp schema, type-check, build, 27 test e2e cho backend; type-check, test và build cho trang quản trị. Đổi `schema.prisma` thì tạo migration mới bằng `npx prisma migrate dev --name <tên>`.
 
 ## Thanh toán (chỉ phát hành tại Việt Nam)
 

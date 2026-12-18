@@ -1,0 +1,8 @@
+
+> tamngu-backend@1.0.0 lint
+> tsc --noEmit -p tsconfig.json
+
+
+> tamngu-backend@1.0.0 build
+> nest build
+

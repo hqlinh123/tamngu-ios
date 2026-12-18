@@ -1,0 +1,72 @@
+
+> tamngu-admin@1.0.0 lint
+> tsc --noEmit
+
+
+> tamngu-admin@1.0.0 test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/home/runner/work/tamngu-ios/tamngu-ios/admin[39m
+
+ [32m✓[39m src/lib/format.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+[2m   Start at [22m 08:56:16
+[2m   Duration [22m 405ms[2m (transform 68ms, setup 0ms, collect 56ms, tests 50ms, environment 0ms, prepare 66ms)[22m
+
+
+> tamngu-admin@1.0.0 build
+> next build
+
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 6.7s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/19) ...
+   Generating static pages (4/19) 
+   Generating static pages (9/19) 
+   Generating static pages (14/19) 
+ ✓ Generating static pages (19/19)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                     1.4 kB         113 kB
+├ ○ /_not-found                            992 B         104 kB
+├ ○ /ai                                  6.12 kB         109 kB
+├ ○ /analytics                           1.47 kB         110 kB
+├ ƒ /api/admin/[...path]                   129 B         103 kB
+├ ƒ /api/auth/login                        129 B         103 kB
+├ ƒ /api/auth/logout                       129 B         103 kB
+├ ○ /articles                             6.5 kB         109 kB
+├ ○ /audio                               5.48 kB         108 kB
+├ ○ /lessons                             7.62 kB         110 kB
+├ ○ /login                               4.46 kB         107 kB
+├ ○ /plans                               7.17 kB         110 kB
+├ ○ /reminders                           7.83 kB         111 kB
+├ ○ /settings                            6.51 kB         109 kB
+├ ○ /traps                               6.12 kB         109 kB
+├ ○ /tutors                              6.99 kB         110 kB
+├ ○ /users                               6.76 kB         110 kB
+└ ○ /vocabulary                          9.48 kB         116 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/255-7494a9ede854e6b1.js       46.6 kB
+  ├ chunks/4bd1b696-c023c6e3521b1417.js  54.2 kB
+  └ other shared chunks (total)          1.92 kB
+
+
+ƒ Middleware                             34.3 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

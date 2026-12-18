@@ -1,0 +1,13 @@
+
+> tamngu-backend@1.0.0 test
+> jest --config test/jest.config.js --runInBand
+
+[31m[Nest] 3007  - [39m12/18/2026, 8:56:49 AM [31m  ERROR[39m [38;5;3m[Claude] [39m[31mClaude API 529: overloaded[39m
+PASS test/app-user.e2e-spec.ts (6.609 s)
+PASS test/app.e2e-spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       61 passed, 61 total
+Snapshots:   0 total
+Time:        8.046 s
+Ran all test suites.

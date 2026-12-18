@@ -244,10 +244,41 @@ model AppUser {
   streakDays       Int        @default(0)
   lastActiveAt     DateTime?
   createdAt        DateTime   @default(now())
+  /// Đăng nhập bằng email + mật khẩu (bcrypt)
+  passwordHash     String?
+  /// Tăng lên khi đổi mật khẩu → mọi phiên cũ hết hiệu lực
+  tokenVersion     Int        @default(0)
+  referralCode     String     @unique @default(cuid())
+  /// Toàn bộ tiến độ học (LearnerProgress của app) và số phiên bản để đồng bộ nhiều máy
+  progress         Json?
+  progressVersion  Int        @default(0)
+  /// XP tuần hiện tại (bảng xếp hạng), khoá tuần dạng 2026-W51
+  weekXp           Int        @default(0)
+  weekKey          String?
+  masteredWords    Int        @default(0)
+  /// Lượt AI đã dùng trong ngày aiDay (yyyy-MM-dd giờ Việt Nam)
+  aiDay            String?
+  aiTurnsUsed      Int        @default(0)
   payments         Payment[]
   bookings         Booking[]
+  resets           PasswordReset[]
 
   @@index([createdAt])
+  @@index([weekKey, weekXp])
+}
+
+/// Mã đặt lại mật khẩu (lưu dạng băm, hết hạn sau 15 phút, tối đa 5 lần nhập sai)
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      AppUser   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }
 
 /// Sự kiện sử dụng app (để thống kê). name: app_open, signup, lesson_start, lesson_complete, lesson_abandon, purchase
@@ -272,9 +303,14 @@ model Payment {
   productId String
   amount    Int // VND
   status    PaymentStatus @default(PAID)
+  /// Mã giao dịch phía cổng thanh toán / Apple — chống ghi nhận trùng
+  externalRef String?     @unique
+  bookingId String?       @unique
+  booking   Booking?      @relation(fields: [bookingId], references: [id], onDelete: SetNull)
   createdAt DateTime      @default(now())
 
   @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model Tutor {
@@ -287,6 +323,10 @@ model Tutor {
   rating    Float     @default(5)
   priceVnd  Int
   active    Boolean   @default(true)
+  /// Lịch rảnh hằng tuần, giờ Việt Nam: {"1": ["19:00","20:00"], ...} — 1 = Thứ Hai … 7 = Chủ Nhật
+  availability Json   @default("{}")
+  /// Số phút mỗi buổi
+  sessionMinutes Int  @default(50)
   bookings  Booking[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -302,5 +342,14 @@ model Booking {
   status    BookingStatus @default(PENDING)
   amount    Int
   method    String
+  /// Mã đơn gửi sang cổng thanh toán
+  orderRef  String        @unique @default(cuid())
+  paidAt    DateTime?
+  /// Đơn chưa thanh toán tự hết hạn để nhả giờ học
+  expiresAt DateTime?
+  payment   Payment?
   createdAt DateTime      @default(now())
+
+  @@index([tutorId, startsAt])
+  @@index([userId, createdAt])
 }

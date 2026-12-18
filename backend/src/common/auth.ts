@@ -45,7 +45,9 @@ export class AdminAuthGuard implements CanActivate {
 
     let admin: AdminPrincipal;
     try {
-      const payload = await this.jwt.verifyAsync<{ sub: string; email: string; role: AdminRole }>(token);
+      const payload = await this.jwt.verifyAsync<{ sub: string; email: string; role: AdminRole; typ?: string }>(token);
+      // Token của người học (typ = app) không bao giờ được dùng cho API quản trị
+      if (payload.typ === 'app' || !payload.role) throw new Error('not an admin token');
       admin = { id: payload.sub, email: payload.email, role: payload.role };
     } catch {
       throw new UnauthorizedException('Phiên đăng nhập đã hết hạn');

@@ -4,7 +4,7 @@ import { X509Certificate, verify as cryptoVerify } from 'crypto';
 import { readFileSync } from 'fs';
 import { PrismaService } from '../prisma/prisma.service';
 import { Public } from '../common/auth';
-import { SettingsModule, SettingsService } from '../settings/settings';
+import { PlansModule, PlansService } from '../plans/plans';
 import { AppAuthGuard, AppAuthModule, AppPrincipal, CurrentUser, userView } from '../app-auth/app-auth';
 
 export class AppleTransactionDto {
@@ -50,7 +50,7 @@ export function verifyAppleJws(jws: string, root: X509Certificate, now = new Dat
 @Injectable()
 export class AppleService {
   private root?: X509Certificate;
-  constructor(private readonly prisma: PrismaService, private readonly settings: SettingsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly plans: PlansService) {}
 
   private trustedRoot() {
     if (this.root) return this.root;
@@ -68,7 +68,8 @@ export class AppleService {
     const bundleId = process.env.APPLE_BUNDLE_ID ?? 'vn.tamngu.TamNgu';
     if (tx.bundleId !== bundleId) throw new BadRequestException('Giao dịch không thuộc ứng dụng này');
     if (tx.environment !== 'Production' && process.env.APPLE_ALLOW_SANDBOX !== '1') throw new BadRequestException('Giao dịch thử nghiệm không được chấp nhận');
-    const products = (await this.settings.all()).premiumProducts as string[];
+    // Gói đã ngừng bán vẫn được công nhận cho người đã mua
+    const products = await this.plans.knownIds();
     if (!products.includes(tx.productId)) throw new BadRequestException('Sản phẩm không phải gói Premium');
     if (tx.revocationDate) throw new BadRequestException('Giao dịch đã được hoàn tiền');
     // Gói không tự gia hạn / trọn đời: không có expiresDate → 100 năm
@@ -82,8 +83,9 @@ export class AppleService {
       if (seen && seen.userId !== user.id) throw new BadRequestException('Giao dịch đã gắn với tài khoản khác');
       if (!seen) await db.payment.create({ data: { userId: user.id, provider: 'appstore', productId: tx.productId, amount, externalRef } });
       const u = await db.appUser.findUniqueOrThrow({ where: { id: user.id } });
-      const keep = u.premiumUntil && u.premiumUntil > until ? u.premiumUntil : until;
-      await db.appUser.update({ where: { id: user.id }, data: { plan: 'PREMIUM', premiumUntil: keep } });
+      const newer = !u.premiumUntil || u.premiumUntil <= until;
+      await db.appUser.update({ where: { id: user.id }, data: { plan: 'PREMIUM', premiumUntil: newer ? until : u.premiumUntil,
+        ...(newer ? { premiumProductId: tx.productId } : {}) } });
       return !seen;
     });
     if (isNew) await this.prisma.event.create({ data: { deviceId: `user:${user.id}`, userId: user.id, name: 'purchase', props: { productId: tx.productId } } });
@@ -100,5 +102,5 @@ export class AppleController {
   verify(@CurrentUser() u: AppPrincipal, @Body() dto: AppleTransactionDto) { return this.apple.verify(u, dto.signedTransaction); }
 }
 
-@Module({ imports: [AppAuthModule, SettingsModule], controllers: [AppleController], providers: [AppleService] })
+@Module({ imports: [AppAuthModule, PlansModule], controllers: [AppleController], providers: [AppleService] })
 export class AppleModule {}

@@ -43,7 +43,7 @@ export const ACTION_NAME: Record<string, string> = {
 };
 export const ENTITY_NAME: Record<string, string> = {
   word: 'từ', unit: 'bộ từ', lesson: 'bài học', article: 'bài đọc', audio: 'audio', ai_item: 'nội dung AI', app_user: 'người dùng',
-  admin: 'tài khoản quản trị', setting: 'cài đặt', release: 'bản nội dung', tutor: 'giáo viên', booking: 'lịch học', trap: 'cặp bẫy',
+  admin: 'tài khoản quản trị', setting: 'cài đặt', release: 'bản nội dung', tutor: 'giáo viên', booking: 'lịch học', trap: 'cặp bẫy', plan: 'gói Premium',
 };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;

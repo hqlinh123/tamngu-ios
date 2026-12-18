@@ -65,7 +65,7 @@ export function userView(u: AppUser) {
   const premiumActive = u.plan === 'PREMIUM' && (!u.premiumUntil || u.premiumUntil > new Date());
   return {
     id: u.id, name: u.name, email: u.email, createdAt: u.createdAt.toISOString(),
-    isPremium: premiumActive, premiumUntil: u.premiumUntil?.toISOString() ?? null,
+    isPremium: premiumActive, premiumUntil: u.premiumUntil?.toISOString() ?? null, premiumProductId: premiumActive ? u.premiumProductId : null,
     streakDays: u.streakDays, masteredWords: u.masteredWords, totalXp: u.totalXp,
     dailyGoalMinutes: u.dailyGoalMinutes, languages: u.languages, referralCode: u.referralCode,
     progressVersion: u.progressVersion,

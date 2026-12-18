@@ -55,3 +55,8 @@ export interface Overview {
 }
 
 export type Settings = Record<string, unknown>;
+
+export interface PremiumProduct {
+  id: string; title: string; note: string; badge: string | null; periodMonths: number | null; trialDays: number;
+  referencePriceVnd: number; sortOrder: number; active: boolean; updatedAt: string;
+}

@@ -237,6 +237,8 @@ model AppUser {
   name             String
   plan             Plan       @default(FREE)
   premiumUntil     DateTime?
+  /// Gói Premium đang dùng (PremiumProduct.id)
+  premiumProductId String?
   blocked          Boolean    @default(false)
   languages        Language[]
   dailyGoalMinutes Int        @default(20)
@@ -367,4 +369,26 @@ model TrapPair {
   status          ContentStatus @default(DRAFT)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
+}
+
+/// Gói Premium bán qua App Store. Giá đặt trong App Store Connect (Apple quyết định cách hiển thị);
+/// ở đây quản lý tên, mô tả, nhãn, thứ tự và gói nào đang bán.
+model PremiumProduct {
+  /// Product ID trong App Store Connect, ví dụ vn.tamngu.premium.yearly
+  id                String   @id
+  title             String
+  note              String   @default("")
+  /// Nhãn nổi bật, ví dụ "Tiết kiệm nhất"
+  badge             String?
+  /// Số tháng mỗi kỳ; null = mua một lần dùng mãi
+  periodMonths      Int?
+  /// Số ngày dùng thử miễn phí (phải khớp ưu đãi giới thiệu trong App Store Connect)
+  trialDays         Int      @default(0)
+  /// Giá tham khảo (đồng) — để ước tính doanh thu và hiển thị khi App Store chưa trả giá
+  referencePriceVnd Int      @default(0)
+  sortOrder         Int      @default(0)
+  /// Còn bán cho người mua mới (gói ngừng bán vẫn được công nhận cho người đã mua)
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 }

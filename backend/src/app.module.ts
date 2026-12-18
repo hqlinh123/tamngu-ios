@@ -26,6 +26,7 @@ import { BookingModule } from './payments/booking';
 import { AppleModule } from './payments/apple';
 import { AiAppModule } from './ai/ai-app';
 import { TrapsModule } from './traps/traps';
+import { PlansModule } from './plans/plans';
 
 @Module({
   imports: [
@@ -44,7 +45,7 @@ import { TrapsModule } from './traps/traps';
     PrismaModule, AuditModule,
     AuthModule, AdminsModule, WordsModule, UnitsModule, ArticlesModule, AudioModule, AiModule, UsersModule,
     TutorsModule, AnalyticsModule, SettingsModule, ReleasesModule, AppApiModule, OverviewModule,
-    AppAuthModule, MeModule, BookingModule, AppleModule, AiAppModule, TrapsModule,
+    AppAuthModule, MeModule, BookingModule, AppleModule, AiAppModule, TrapsModule, PlansModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: AdminAuthGuard }],

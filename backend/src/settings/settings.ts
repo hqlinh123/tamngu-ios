@@ -9,7 +9,13 @@ import { AdminPrincipal, CurrentAdmin, Roles } from '../common/auth';
 export const DEFAULT_SETTINGS: Record<string, unknown> = {
   aiFreeTurnsPerDay: 5,
   dailyGoalOptions: [10, 20, 30],
-  premiumProducts: ['vn.tamngu.premium.monthly', 'vn.tamngu.premium.yearly', 'vn.tamngu.premium.family'],
+  /** Quyền lợi Premium hiển thị trên màn mua gói (sửa ở trang Gói Premium) */
+  premiumBenefits: [
+    'Học không giới hạn cả 3 ngôn ngữ',
+    'Gia sư AI và AI đóng vai không giới hạn',
+    'Bộ từ vựng tự làm mới mỗi ngày',
+    'Học offline, không quảng cáo',
+  ],
   maintenanceMessage: '',
   minAppVersion: '1.0.0',
   supportEmail: 'hotro@tamngu.vn',

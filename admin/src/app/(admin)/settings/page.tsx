@@ -10,7 +10,6 @@ import type { Admin, AuditEntry, Role, Settings } from '@/lib/types';
 const LABELS: Record<string, { label: string; hint?: string }> = {
   aiFreeTurnsPerDay: { label: 'Lượt AI miễn phí mỗi ngày', hint: 'Gói miễn phí; Premium không giới hạn' },
   dailyGoalOptions: { label: 'Các mức mục tiêu học (phút)', hint: 'Ngăn bằng dấu phẩy' },
-  premiumProducts: { label: 'Mã sản phẩm Premium (App Store)', hint: 'Ngăn bằng dấu phẩy' },
   maintenanceMessage: { label: 'Thông báo bảo trì', hint: 'Để trống nếu không bảo trì' },
   minAppVersion: { label: 'Phiên bản app tối thiểu', hint: 'App cũ hơn sẽ được nhắc cập nhật' },
   supportEmail: { label: 'Email hỗ trợ' },

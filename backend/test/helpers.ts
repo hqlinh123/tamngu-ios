@@ -7,7 +7,7 @@ import { resolve } from 'path';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/setup';
-import { seedContent } from '../src/seed-content';
+import { seedContent, seedPlans } from '../src/seed-content';
 
 process.env.JWT_SECRET = process.env.JWT_SECRET ?? 'test-secret-test-secret-test-secret-123';
 process.env.UPLOAD_DIR = process.env.UPLOAD_DIR ?? '/tmp/tamngu-test-uploads';
@@ -46,4 +46,5 @@ export function course() {
 
 export async function seed(prisma: PrismaClient) {
   await seedContent(prisma, course());
+  await seedPlans(prisma);
 }

@@ -2,7 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { seedContent } from '../src/seed-content';
+import { seedContent, seedPlans } from '../src/seed-content';
 
 /**
  * Tạo tài khoản quản trị đầu tiên và nạp nội dung khoá học có sẵn trong app iOS.
@@ -20,6 +20,7 @@ async function main() {
   });
   const coursePath = resolve(__dirname, '../../Packages/Core/Sources/DataLayer/Resources/course.json');
   await seedContent(prisma, JSON.parse(readFileSync(coursePath, 'utf8')));
+  await seedPlans(prisma);
   console.log(`Đã tạo tài khoản ${email} và nạp nội dung khoá học`);
   await prisma.$disconnect();
 }

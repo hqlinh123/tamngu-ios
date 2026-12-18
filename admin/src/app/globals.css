@@ -122,3 +122,4 @@ label.field .hint { font-weight: 400; color: var(--ink3); font-size: 12px; }
   .shell { flex-direction: column; } .nav { width: auto; height: auto; position: static; flex-direction: row; flex-wrap: wrap; }
   .nav .me, .nav .section { display: none; } .main { padding: 20px 16px; }
 }
+.notice { background: var(--warn-tint); color: var(--warn-ink); border-radius: 12px; padding: 12px 14px; line-height: 1.5; }

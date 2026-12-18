@@ -224,6 +224,7 @@ describe('API cho app (người học)', () => {
     it('giao dịch hợp lệ → Premium, ghi doanh thu đúng một lần', async () => {
       const r = await as(linh).post('/v1/me/purchases/apple').send({ signedTransaction: jws(chain.x5c, chain.leafKey, tx()) }).expect(200);
       expect(r.body.isPremium).toBe(true);
+      expect(r.body.premiumProductId).toBe('vn.tamngu.premium.yearly');
       await as(linh).post('/v1/me/purchases/apple').send({ signedTransaction: jws(chain.x5c, chain.leafKey, tx()) }).expect(200);
       const pays = await prisma.payment.findMany({ where: { provider: 'appstore' } });
       expect(pays).toHaveLength(1);
@@ -323,5 +324,56 @@ describe('Cặp bẫy Nhật – Trung (CMS → bản xuất bản)', () => {
     const ids = content.body.traps.map((t: { id: string }) => t.id);
     expect(ids).toContain('tegami');
     expect(ids).not.toContain('nhap'); // bản nháp chưa lên app
+  });
+});
+
+describe('Gói Premium (CMS → app)', () => {
+  let app: INestApplication;
+  const prisma = new PrismaClient();
+  let owner: string, viewer: string;
+  const http = () => request(app.getHttpServer());
+  beforeAll(async () => {
+    await resetDb(prisma);
+    await seed(prisma);
+    await createAdmin(prisma, 'owner@tamngu.vn', 'OWNER');
+    await createAdmin(prisma, 'viewer@tamngu.vn', 'VIEWER');
+    app = await createApp();
+    owner = await tokenFor(app, 'owner@tamngu.vn');
+    viewer = await tokenFor(app, 'viewer@tamngu.vn');
+  });
+  afterAll(async () => { await app.close(); await prisma.$disconnect(); });
+
+  it('app nhận gói đang bán theo thứ tự và quyền lợi', async () => {
+    const r = await http().get('/v1/plans').expect(200);
+    expect(r.body.plans.map((p: { id: string }) => p.id)).toEqual(['vn.tamngu.premium.yearly', 'vn.tamngu.premium.monthly', 'vn.tamngu.premium.family']);
+    expect(r.body.plans[0]).toMatchObject({ title: 'Theo năm', badge: 'Tiết kiệm nhất', periodMonths: 12, trialDays: 7 });
+    expect(r.body.benefits.length).toBeGreaterThan(0);
+    const c = await http().get('/v1/config').expect(200);
+    expect(c.body.premiumProducts[0]).toBe('vn.tamngu.premium.yearly');
+  });
+
+  it('CMS sửa, sắp xếp, ngừng bán gói và sửa quyền lợi', async () => {
+    const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
+    await http().patch('/v1/admin/plans/vn.tamngu.premium.monthly').set(auth(viewer)).send({ title: 'x' }).expect(403);
+    await http().post('/v1/admin/plans').set(auth(owner)).send({ id: 'có dấu cách', title: 'x' }).expect(400);
+    await http().post('/v1/admin/plans').set(auth(owner)).send({ id: 'vn.tamngu.premium.lifetime', title: 'Trọn đời', badge: 'Mới', referencePriceVnd: 2490000, sortOrder: 0 }).expect(201);
+    await http().patch('/v1/admin/plans/vn.tamngu.premium.family').set(auth(owner)).send({ active: false }).expect(200);
+    await http().patch('/v1/admin/plans/vn.tamngu.premium.monthly').set(auth(owner)).send({ badge: '', trialDays: 3 }).expect(200);
+    await http().put('/v1/admin/plans/benefits').set(auth(owner)).send({ benefits: ['  Không quảng cáo ', '', 'AI không giới hạn'] }).expect(200);
+    const r = await http().get('/v1/plans').expect(200);
+    expect(r.body.plans.map((p: { id: string }) => p.id)).toEqual(['vn.tamngu.premium.lifetime', 'vn.tamngu.premium.yearly', 'vn.tamngu.premium.monthly']);
+    expect(r.body.plans[0].periodMonths).toBeNull();
+    expect(r.body.plans[2]).toMatchObject({ badge: null, trialDays: 3 });
+    expect(r.body.benefits).toEqual(['Không quảng cáo', 'AI không giới hạn']);
+    const list = await http().get('/v1/admin/plans').set(auth(viewer)).expect(200);
+    expect(list.body.plans).toHaveLength(4);
+  });
+
+  it('gói đã có giao dịch không xoá được, gói chưa ai mua thì xoá được', async () => {
+    const auth = { Authorization: `Bearer ${owner}` };
+    const u = await prisma.appUser.create({ data: { email: 'mua@example.com', name: 'Mua' } });
+    await prisma.payment.create({ data: { userId: u.id, provider: 'appstore', productId: 'vn.tamngu.premium.yearly', amount: 899000 } });
+    await http().delete('/v1/admin/plans/vn.tamngu.premium.yearly').set(auth).expect(400);
+    await http().delete('/v1/admin/plans/vn.tamngu.premium.lifetime').set(auth).expect(200);
   });
 });

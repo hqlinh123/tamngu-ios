@@ -54,3 +54,14 @@ export async function seedContent(prisma: PrismaClient, course: CourseJson) {
     await prisma.trapPair.upsert({ where: { id }, create: { id, ...data, status: 'APPROVED' }, update: data });
   }
 }
+
+/** Gói Premium mặc định — Product ID phải trùng App Store Connect. Chỉ tạo nếu chưa có, không ghi đè chỉnh sửa trong CMS. */
+export const DEFAULT_PLANS = [
+  { id: 'vn.tamngu.premium.yearly', title: 'Theo năm', note: 'Thanh toán 1 lần mỗi năm', badge: 'Tiết kiệm nhất', periodMonths: 12, trialDays: 7, referencePriceVnd: 899000, sortOrder: 1 },
+  { id: 'vn.tamngu.premium.monthly', title: 'Theo tháng', note: 'Huỷ bất cứ lúc nào', badge: null, periodMonths: 1, trialDays: 0, referencePriceVnd: 129000, sortOrder: 2 },
+  { id: 'vn.tamngu.premium.family', title: 'Gia đình', note: 'Tối đa 6 người qua Chia sẻ trong gia đình', badge: null, periodMonths: 12, trialDays: 0, referencePriceVnd: 1490000, sortOrder: 3 },
+];
+
+export async function seedPlans(prisma: PrismaClient) {
+  for (const p of DEFAULT_PLANS) await prisma.premiumProduct.upsert({ where: { id: p.id }, create: p, update: {} });
+}

@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { Public } from '../common/auth';
 import { ReleasesModule, ReleasesService } from '../releases/releases';
+import { PlansModule, PlansService } from '../plans/plans';
 import { SettingsModule, SettingsService } from '../settings/settings';
 
 export const EVENT_NAMES = ['app_open', 'signup', 'lesson_start', 'lesson_complete', 'lesson_abandon', 'purchase', 'review_complete', 'game_play'] as const;
@@ -46,7 +47,8 @@ export class EventsService {
 @Public()
 @Controller()
 export class AppApiController {
-  constructor(private readonly releases: ReleasesService, private readonly events: EventsService, private readonly settings: SettingsService) {}
+  constructor(private readonly releases: ReleasesService, private readonly events: EventsService, private readonly settings: SettingsService,
+              private readonly plans: PlansService) {}
 
   /** Nội dung khoá học mới nhất. Truyền ?since=<phiên bản app đang có> để nhận 204 khi không có gì mới. */
   @Get('content/latest')
@@ -60,7 +62,9 @@ export class AppApiController {
   @Get('config')
   async config() {
     const s = await this.settings.all();
-    return { aiFreeTurnsPerDay: s.aiFreeTurnsPerDay, dailyGoalOptions: s.dailyGoalOptions, premiumProducts: s.premiumProducts,
+    // Mã gói đang bán, theo thứ tự trang Gói Premium
+    const premiumProducts = (await this.plans.catalog()).plans.map((p) => p.id);
+    return { aiFreeTurnsPerDay: s.aiFreeTurnsPerDay, dailyGoalOptions: s.dailyGoalOptions, premiumProducts,
              maintenanceMessage: s.maintenanceMessage, minAppVersion: s.minAppVersion, supportEmail: s.supportEmail };
   }
 
@@ -68,5 +72,5 @@ export class AppApiController {
   ingest(@Body() dto: EventBatchDto) { return this.events.ingest(dto); }
 }
 
-@Module({ imports: [ReleasesModule, SettingsModule], controllers: [AppApiController], providers: [EventsService] })
+@Module({ imports: [ReleasesModule, SettingsModule, PlansModule], controllers: [AppApiController], providers: [EventsService] })
 export class AppApiModule {}

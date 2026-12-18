@@ -18,6 +18,7 @@ export interface CourseContentJson {
   }[];
   units: { id: string; title: string; icon: string; lessons: string[][] }[];
   articles: Record<string, unknown>[];
+  traps: Record<string, unknown>[];
 }
 
 @Injectable()
@@ -26,13 +27,14 @@ export class ReleasesService {
 
   /** Gom nội dung đã duyệt + bộ/bài đã xuất bản thành một bản cho app */
   async build(version: number): Promise<CourseContentJson> {
-    const [words, units, articles] = await Promise.all([
+    const [words, units, articles, traps] = await Promise.all([
       this.prisma.word.findMany({ where: { status: 'APPROVED' }, include: { sentences: true, audio: true }, orderBy: { id: 'asc' } }),
       this.prisma.unit.findMany({
         where: { published: true }, orderBy: { position: 'asc' },
         include: { lessons: { where: { published: true }, orderBy: { position: 'asc' }, include: { words: { orderBy: { position: 'asc' } } } } },
       }),
       this.prisma.article.findMany({ where: { status: 'APPROVED' }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.trapPair.findMany({ where: { status: 'APPROVED' }, orderBy: { createdAt: 'asc' } }),
     ]);
     const approved = new Set(words.map((w) => w.id));
     const clean = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
@@ -58,6 +60,8 @@ export class ReleasesService {
         id: a.id, language: a.language, title: a.title, vietnameseTitle: a.vietnameseTitle, level: a.level, minutes: a.minutes, glyph: a.glyph,
         paragraphs: (a.paragraphs as { text: string; reading?: string; vietnamese: string }[]).map((p) => clean({ ...p, tokens: [] })),
       })),
+      traps: traps.map((t) => clean({ id: t.id, japanese: t.japanese, japaneseReading: t.japaneseReading, japaneseMeaning: t.japaneseMeaning,
+        chinese: t.chinese, chineseReading: t.chineseReading, chineseMeaning: t.chineseMeaning, tip: t.tip })),
     };
   }
 

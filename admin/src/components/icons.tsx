@@ -22,6 +22,7 @@ const paths: Record<string, string> = {
   down: 'M12 5v14M6 13l6 6 6-6',
   send: 'M4 12 20 4l-6 16-3-7z',
   play: 'M7 4v16l13-8z',
+  trap: 'M4 4h7v7H4zM13 13h7v7h-7zM14 4l6 6M20 4l-6 6M4 14l6 6M10 14l-6 6',
   logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
 };
 

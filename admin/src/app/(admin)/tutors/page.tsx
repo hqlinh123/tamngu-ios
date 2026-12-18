@@ -4,9 +4,10 @@ import { PageHeader, ErrorBox, Loading, Empty, Seg, Modal, useToast } from '@/co
 import { Icon } from '@/components/icons';
 import { useCanEdit } from '@/components/admin-context';
 import { api, useApi } from '@/lib/api';
-import { LANG_NAME, dateTime, vnd } from '@/lib/format';
+import { LANG_NAME, dateTime, parseTimes, vnd } from '@/lib/format';
 import type { Booking, Lang, Tutor } from '@/lib/types';
 
+const WEEKDAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
 const BOOKING: Record<Booking['status'], string> = { PENDING: 'Chờ thanh toán', PAID: 'Đã thanh toán', DONE: 'Đã học', CANCELLED: 'Đã huỷ' };
 
 export default function TutorsPage() {
@@ -72,15 +73,21 @@ export default function TutorsPage() {
 function TutorForm({ tutor, onClose, onSaved }: { tutor?: Tutor; onClose: () => void; onSaved: () => void }) {
   const canEdit = useCanEdit();
   const [t, setT] = useState({ id: tutor?.id ?? '', name: tutor?.name ?? '', language: tutor?.language ?? ('en' as Lang), headline: tutor?.headline ?? '',
-    tags: tutor?.tags.join(', ') ?? '', rating: tutor?.rating ?? 5, priceVnd: tutor?.priceVnd ?? 250000, active: tutor?.active ?? true });
+    tags: tutor?.tags.join(', ') ?? '', rating: tutor?.rating ?? 5, priceVnd: tutor?.priceVnd ?? 250000, active: tutor?.active ?? true,
+    sessionMinutes: tutor?.sessionMinutes ?? 50 });
+  const [hours, setHours] = useState<string[]>(WEEKDAYS.map((_, i) => (tutor?.availability?.[String(i + 1)] ?? []).join(', ')));
+  const parsed = hours.map(parseTimes);
+  const hoursValid = parsed.every((p) => p !== null);
   const [error, setError] = useState<string>();
   const save = async () => {
-    const body = { name: t.name, language: t.language, headline: t.headline, tags: t.tags.split(',').map((s) => s.trim()).filter(Boolean), rating: Number(t.rating), priceVnd: Number(t.priceVnd), active: t.active };
+    const availability = Object.fromEntries(parsed.map((p, i) => [String(i + 1), p ?? []]).filter(([, p]) => (p as string[]).length > 0));
+    const body = { name: t.name, language: t.language, headline: t.headline, tags: t.tags.split(',').map((s) => s.trim()).filter(Boolean), rating: Number(t.rating),
+      priceVnd: Number(t.priceVnd), active: t.active, sessionMinutes: Number(t.sessionMinutes), availability };
     try { if (tutor) await api.patch(`tutors/${tutor.id}`, body); else await api.post('tutors', { id: t.id, ...body }); onSaved(); }
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
   return (
-    <Modal title={tutor ? 'Sửa giáo viên' : 'Thêm giáo viên'} onClose={onClose} footer={canEdit && <><button className="btn" onClick={onClose}>Huỷ</button><button className="btn primary" disabled={!t.name || (!tutor && !t.id)} onClick={save}>Lưu</button></>}>
+    <Modal title={tutor ? 'Sửa giáo viên' : 'Thêm giáo viên'} onClose={onClose} footer={canEdit && <><button className="btn" onClick={onClose}>Huỷ</button><button className="btn primary" disabled={!t.name || (!tutor && !t.id) || !hoursValid} onClick={save}>Lưu</button></>}>
       {!tutor && <label className="field">Mã<input className="input" value={t.id} onChange={(e) => setT({ ...t, id: e.target.value.toLowerCase() })} placeholder="minh-anh" /></label>}
       <label className="field">Họ tên<input className="input" value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} /></label>
       <div className="fields">
@@ -90,6 +97,19 @@ function TutorForm({ tutor, onClose, onSaved }: { tutor?: Tutor; onClose: () => 
       </div>
       <label className="field">Giới thiệu ngắn<input className="input" value={t.headline} onChange={(e) => setT({ ...t, headline: e.target.value })} placeholder="IELTS 8.0 · 6 năm kinh nghiệm" /></label>
       <label className="field">Thế mạnh<span className="hint">Ngăn bằng dấu phẩy</span><input className="input" value={t.tags} onChange={(e) => setT({ ...t, tags: e.target.value })} placeholder="IELTS, Giao tiếp" /></label>
+      <label className="field">Thời lượng mỗi buổi (phút)<input className="input" type="number" min={15} max={180} step={5} value={t.sessionMinutes} onChange={(e) => setT({ ...t, sessionMinutes: Number(e.target.value) })} /></label>
+      <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="small" style={{ fontWeight: 700 }}>Lịch rảnh hằng tuần (giờ Việt Nam)</legend>
+        <span className="hint">Giờ bắt đầu các buổi, ngăn bằng dấu phẩy, ví dụ 19:00, 20:30. Học viên đặt trước ít nhất 2 tiếng.</span>
+        {WEEKDAYS.map((d, i) => (
+          <label key={d} className="row small" style={{ alignItems: 'center' }}>
+            <span style={{ width: 80 }}>{d}</span>
+            <input className="input" style={{ flex: 1 }} aria-label={`Giờ rảnh ${d}`} aria-invalid={parsed[i] === null} value={hours[i]} placeholder="Nghỉ"
+              onChange={(e) => setHours(hours.map((h, j) => (j === i ? e.target.value : h)))} />
+          </label>
+        ))}
+        {!hoursValid && <span className="small" style={{ color: 'var(--ja-ink)' }}>Có giờ chưa đúng định dạng HH:mm.</span>}
+      </fieldset>
       <label className="check"><input type="checkbox" checked={t.active} onChange={(e) => setT({ ...t, active: e.target.checked })} />Đang nhận lịch</label>
       <ErrorBox message={error} />
     </Modal>

@@ -12,6 +12,7 @@ const MAIN: { href: string; label: string; icon: IconName; badge?: 'ai' }[] = [
   { href: '/audio', label: 'Audio', icon: 'audio' },
   { href: '/ai', label: 'Nội dung AI', icon: 'ai', badge: 'ai' },
   { href: '/articles', label: 'Bài đọc', icon: 'article' },
+  { href: '/traps', label: 'Cặp bẫy Nhật–Trung', icon: 'trap' },
   { href: '/users', label: 'Người dùng', icon: 'users' },
   { href: '/tutors', label: 'Giáo viên 1-1', icon: 'tutor' },
   { href: '/analytics', label: 'Thống kê', icon: 'chart' },

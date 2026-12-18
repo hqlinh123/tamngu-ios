@@ -31,7 +31,8 @@ export interface AppUser {
 export interface Payment { id: string; provider: string; productId: string; amount: number; status: string; createdAt: string; user?: { email: string; name: string } }
 export interface UserDetail extends AppUser { payments: Payment[]; bookings: Booking[]; activity30d: Record<string, number> }
 
-export interface Tutor { id: string; name: string; initial: string; language: Lang; headline: string; tags: string[]; rating: number; priceVnd: number; active: boolean; _count?: { bookings: number } }
+export interface Tutor { id: string; name: string; initial: string; language: Lang; headline: string; tags: string[]; rating: number; priceVnd: number; active: boolean; availability: Record<string, string[]>; sessionMinutes: number; _count?: { bookings: number } }
+export interface TrapPair { id: string; japanese: string; japaneseReading: string; japaneseMeaning: string; chinese: string; chineseReading: string; chineseMeaning: string; tip: string | null; status: ContentStatus; updatedAt: string }
 export interface Booking { id: string; startsAt: string; status: 'PENDING' | 'PAID' | 'CANCELLED' | 'DONE'; amount: number; method: string; tutor?: { name: string; language?: Lang }; user?: { email: string; name: string } }
 
 export interface Release { version: number; wordCount: number; note: string | null; createdAt: string }

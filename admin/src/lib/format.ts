@@ -43,5 +43,14 @@ export const ACTION_NAME: Record<string, string> = {
 };
 export const ENTITY_NAME: Record<string, string> = {
   word: 'từ', unit: 'bộ từ', lesson: 'bài học', article: 'bài đọc', audio: 'audio', ai_item: 'nội dung AI', app_user: 'người dùng',
-  admin: 'tài khoản quản trị', setting: 'cài đặt', release: 'bản nội dung', tutor: 'giáo viên', booking: 'lịch học',
+  admin: 'tài khoản quản trị', setting: 'cài đặt', release: 'bản nội dung', tutor: 'giáo viên', booking: 'lịch học', trap: 'cặp bẫy',
 };
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** "19:00, 7:30 20:30" → ["07:30", "19:00", "20:30"]; null nếu có giờ sai định dạng */
+export function parseTimes(raw: string): string[] | null {
+  const list = raw.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean).map((t) => (/^\d:\d\d$/.test(t) ? `0${t}` : t));
+  if (list.some((t) => !TIME.test(t))) return null;
+  return [...new Set(list)].sort();
+}

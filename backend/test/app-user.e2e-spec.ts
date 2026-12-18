@@ -297,3 +297,31 @@ describe('API cho app (người học)', () => {
     });
   });
 });
+
+describe('Cặp bẫy Nhật – Trung (CMS → bản xuất bản)', () => {
+  let app: INestApplication;
+  const prisma = new PrismaClient();
+  let owner: string;
+  beforeAll(async () => {
+    await resetDb(prisma);
+    await seed(prisma);
+    await createAdmin(prisma, 'owner@tamngu.vn', 'OWNER');
+    app = await createApp();
+    owner = await tokenFor(app, 'owner@tamngu.vn');
+  });
+  afterAll(async () => { await app.close(); await prisma.$disconnect(); });
+
+  it('quản lý cặp bẫy và chỉ cặp đã duyệt mới vào bản xuất bản', async () => {
+    const http = () => request(app.getHttpServer());
+    const list = await http().get('/v1/admin/traps').set('Authorization', `Bearer ${owner}`).expect(200);
+    expect(list.body.length).toBeGreaterThanOrEqual(6);
+    await http().post('/v1/admin/traps').set('Authorization', `Bearer ${owner}`)
+      .send({ id: 'nhap', japanese: '大丈夫', japaneseReading: 'だいじょうぶ', japaneseMeaning: 'không sao', chinese: '大丈夫', chineseReading: 'dàzhàngfu', chineseMeaning: 'đấng nam nhi' }).expect(201);
+    await http().post('/v1/admin/traps').set('Authorization', `Bearer ${owner}`).send({ id: 'Sai Ma', japanese: 'x' }).expect(400);
+    await http().post('/v1/admin/releases').set('Authorization', `Bearer ${owner}`).send({ note: 'có cặp bẫy' }).expect(201);
+    const content = await http().get('/v1/content/latest').expect(200);
+    const ids = content.body.traps.map((t: { id: string }) => t.id);
+    expect(ids).toContain('tegami');
+    expect(ids).not.toContain('nhap'); // bản nháp chưa lên app
+  });
+});

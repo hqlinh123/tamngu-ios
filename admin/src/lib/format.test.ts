@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { num, pct, shortDay, vnd } from './format';
+import { num, parseTimes, pct, shortDay, vnd } from './format';
 import { adminTarget } from './session';
 
 describe('định dạng', () => {
@@ -27,4 +27,10 @@ describe('proxy', () => {
   it('chặn đường dẫn thoát khỏi /v1/admin', () => {
     expect(() => adminTarget(['..', 'content'], '')).toThrow();
   });
+});
+
+describe('parseTimes', () => {
+  it('chuẩn hoá, sắp xếp, bỏ trùng', () => expect(parseTimes('20:30, 7:30 19:00,19:00')).toEqual(['07:30', '19:00', '20:30']));
+  it('ô trống là nghỉ', () => expect(parseTimes('  ')).toEqual([]));
+  it('giờ sai định dạng', () => { expect(parseTimes('25:00')).toBeNull(); expect(parseTimes('19h')).toBeNull(); });
 });

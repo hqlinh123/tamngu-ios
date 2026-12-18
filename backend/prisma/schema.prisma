@@ -353,3 +353,18 @@ model Booking {
   @@index([tutorId, startsAt])
   @@index([userId, createdAt])
 }
+
+/// Cặp bẫy Nhật – Trung: chữ viết gần giống nhau nhưng nghĩa khác (trò chơi "Cặp bẫy")
+model TrapPair {
+  id              String        @id
+  japanese        String
+  japaneseReading String
+  japaneseMeaning String
+  chinese         String
+  chineseReading  String
+  chineseMeaning  String
+  tip             String?
+  status          ContentStatus @default(DRAFT)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}

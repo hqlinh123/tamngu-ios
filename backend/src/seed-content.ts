@@ -4,6 +4,7 @@ interface CourseJson {
   entries: { word: Record<string, string | undefined>; sentences: Partial<Record<Language, { text: string; reading?: string; vietnamese: string; tokens: string[] }>> }[];
   units: { id: string; title: string; icon: string; lessons: string[][] }[];
   articles: { id: string; language: Language; title: string; vietnameseTitle: string; level: string; minutes: number; glyph: string; paragraphs: unknown[] }[];
+  traps?: { id: string; japanese: string; japaneseReading: string; japaneseMeaning: string; chinese: string; chineseReading: string; chineseMeaning: string; tip?: string }[];
 }
 
 /** Nạp nội dung khoá học (định dạng course.json của app iOS) vào cơ sở dữ liệu. Chạy lại nhiều lần không bị trùng. */
@@ -47,5 +48,9 @@ export async function seedContent(prisma: PrismaClient, course: CourseJson) {
     const data = { language: a.language, title: a.title, vietnameseTitle: a.vietnameseTitle, level: a.level, minutes: a.minutes,
                    glyph: a.glyph, paragraphs: a.paragraphs.map((p) => { const { tokens, ...rest } = p as Record<string, unknown>; void tokens; return rest; }) as never };
     await prisma.article.upsert({ where: { id: a.id }, create: { id: a.id, ...data, status: 'APPROVED', source: 'seed' }, update: data });
+  }
+  for (const t of course.traps ?? []) {
+    const { id, ...data } = t;
+    await prisma.trapPair.upsert({ where: { id }, create: { id, ...data, status: 'APPROVED' }, update: data });
   }
 }

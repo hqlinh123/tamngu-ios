@@ -4,6 +4,7 @@ import PresentationKit
 public struct SettingsView: View {
     @Environment(Router.self) private var router
     @State private var viewModel: SettingsViewModel
+    @AppStorage(TNAppearance.storageKey) private var appearance = TNAppearance.default
     public init(viewModel: SettingsViewModel) { _viewModel = State(initialValue: viewModel) }
 
     public var body: some View {
@@ -25,7 +26,15 @@ public struct SettingsView: View {
             }
             TNCaps("Hiển thị")
             TNGroup {
-                TNRow("Giao diện", leading: { TNIconBox(.moon, tone: .neutral) }, trailing: { TNValueChevron(viewModel.theme) })
+                Menu {
+                    Picker("Giao diện", selection: $appearance) {
+                        ForEach(TNAppearance.allCases) { Text($0.title).tag($0) }
+                    }
+                } label: {
+                    TNRow("Giao diện", leading: { TNIconBox(.moon, tone: .neutral) }, trailing: { TNValueChevron(appearance.title) })
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(appearance.title)
                 VStack(spacing: 0) {
                     TNRow("Cỡ chữ", leading: { TNIconBox(text: "Aa", font: TNFont.ui(13, .bold), tone: .neutral) }, trailing: { EmptyView() })
                     HStack(spacing: 12) {

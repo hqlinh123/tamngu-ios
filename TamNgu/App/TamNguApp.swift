@@ -5,6 +5,7 @@ import PresentationKit
 struct TamNguApp: App {
     @State private var router = Router()
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(TNAppearance.storageKey) private var appearance = TNAppearance.default
     private let container = AppContainer()
 
     var body: some Scene {
@@ -13,7 +14,7 @@ struct TamNguApp: App {
                 .environment(router)
                 .environment(container)
                 .tint(TNColor.en)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(appearance.colorScheme)
                 .onAppear(perform: start)
                 .onOpenURL { url in DeepLink.handle(url, router: router) }
         }

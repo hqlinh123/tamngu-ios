@@ -12,7 +12,6 @@ public final class SettingsViewModel {
     public var sfx = true
     public var speed = 0.8
     public var fontScale = 0.55
-    public var theme = "Theo máy"
     public var confirmDelete = false
 
     private let signOutUseCase: SignOutUseCase

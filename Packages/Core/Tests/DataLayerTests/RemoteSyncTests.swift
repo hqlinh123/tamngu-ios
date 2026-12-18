@@ -168,7 +168,7 @@ final class BackendContractTests: XCTestCase {
         let c = try JSONDecoder().decode(CourseContent.self, from: Data(json.utf8))
         XCTAssertEqual(c.version, 7)
         XCTAssertEqual(c.entries.first?.word.kana, "みず")
-        XCTAssertEqual(c.entries.first?.sentences[.ja]?.tokens.count, 2)
+        XCTAssertEqual(c.entries.first?.sentences[.japanese]?.tokens.count, 2)
         XCTAssertTrue(RemoteContentSource.isValid(c))
         XCTAssertEqual(c.articles.first?.paragraphs.count, 1)
     }

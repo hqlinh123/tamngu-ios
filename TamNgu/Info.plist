@@ -34,6 +34,9 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- App luôn dùng giao diện tối (cả màn khởi động, sheet, bàn phím, hộp thoại hệ thống) -->
+	<key>UIUserInterfaceStyle</key>
+	<string>Dark</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 </dict>

@@ -13,6 +13,7 @@ struct TamNguApp: App {
                 .environment(router)
                 .environment(container)
                 .tint(TNColor.en)
+                .preferredColorScheme(.dark)
                 .onAppear(perform: start)
                 .onOpenURL { url in DeepLink.handle(url, router: router) }
         }

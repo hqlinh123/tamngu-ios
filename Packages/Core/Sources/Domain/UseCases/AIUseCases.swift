@@ -7,10 +7,18 @@ public struct CheckAIQuotaUseCase: Sendable {
     /// nil = không giới hạn
     public func remaining() async -> Int? {
         if await purchases.hasActivePremium() { return nil }
-        return await ai.remainingFreeTurns()
+        return try? await ai.remainingFreeTurns()
     }
+
+    /// Chỉ chặn khi máy chủ nói rõ đã hết lượt. Không hỏi được máy chủ (mất mạng, máy chủ lỗi)
+    /// thì vẫn gửi — máy chủ tự kiểm tra lượt lần nữa và trả lỗi đúng nếu cần.
     public func ensureAvailable() async throws {
-        if let left = await remaining(), left <= 0 { throw DomainError.aiLimitReached }
+        if await purchases.hasActivePremium() { return }
+        let left: Int?
+        do { left = try await ai.remainingFreeTurns() }
+        catch DomainError.signInRequired { throw DomainError.signInRequired }
+        catch { return }
+        if let left, left <= 0 { throw DomainError.aiLimitReached }
     }
     public init(ai: AIRepository, purchases: PurchaseService) { self.ai = ai; self.purchases = purchases }
 }

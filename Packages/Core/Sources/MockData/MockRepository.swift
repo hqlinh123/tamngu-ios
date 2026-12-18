@@ -95,7 +95,7 @@ public struct MockRepository: AuthRepository, UserRepository, LearningRepository
     }
 
     // AI
-    public func remainingFreeTurns() async -> Int? { 0 }
+    public func remainingFreeTurns() async throws -> Int? { 0 }
     public func roleplayReply(history: [ChatMessage], language: Language, scenario: String?) async throws -> [ChatMessage] {
         await delay(); return [ChatMessage(role: .assistant, text: "かしこまりました。少々お待ちください。", translation: "Vâng ạ. Xin chờ một chút.")]
     }

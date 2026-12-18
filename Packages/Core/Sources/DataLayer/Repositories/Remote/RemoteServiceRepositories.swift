@@ -54,9 +54,9 @@ public struct RemoteAIRepository: AIRepository {
     let api: APIClient
     public init(api: APIClient) { self.api = api }
 
-    public func remainingFreeTurns() async -> Int? {
-        guard api.isSignedIn else { return 0 }
-        return (try? await api.get("ai/quota", as: QuotaDTO.self))?.remaining ?? 0
+    public func remainingFreeTurns() async throws -> Int? {
+        guard api.isSignedIn else { throw DomainError.signInRequired }
+        return try await api.get("ai/quota", as: QuotaDTO.self).remaining
     }
 
     public func roleplayReply(history: [ChatMessage], language: Language, scenario: String?) async throws -> [ChatMessage] {

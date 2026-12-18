@@ -40,6 +40,7 @@ public struct RoleplayView: View {
 
             if viewModel.sending { ProgressView().padding(.bottom, 8) }
             if let e = viewModel.errorMessage { Text(e).font(TNFont.ui(13)).foregroundStyle(TNColor.jaInk).padding(.horizontal, 16).padding(.bottom, 8) }
+            if viewModel.needsSignIn { Button("Đăng nhập") { router.authFlow = [.login] }.buttonStyle(.tnSmallSoft).padding(.bottom, 8) }
             ChatInputBar(text: $viewModel.input, placeholder: "Trả lời bằng \(viewModel.scenario.language.vietnameseName.lowercased())", micColor: viewModel.scenario.language.tone.ink, showCamera: false) {
                 Task { if await viewModel.send(viewModel.input) == .limitReached { router.present(.aiLimit) } }
             }

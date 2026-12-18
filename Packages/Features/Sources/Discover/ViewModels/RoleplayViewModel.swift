@@ -39,6 +39,8 @@ public final class RoleplayViewModel {
     public private(set) var messages: [ChatMessage]
     public private(set) var sending = false
     public private(set) var errorMessage: String?
+    /// Lỗi vì chưa đăng nhập → hiện nút Đăng nhập
+    public private(set) var needsSignIn = false
 
     private let sendMessage: SendRoleplayMessageUseCase
     private let getProfile: GetProfileUseCase
@@ -59,7 +61,7 @@ public final class RoleplayViewModel {
     }
 
     public func choose(_ s: RoleplayScenario) {
-        scenario = s; errorMessage = nil; input = ""
+        scenario = s; errorMessage = nil; needsSignIn = false; input = ""
         messages = [ChatMessage(role: .assistant, text: s.opening, translation: s.openingVi)]
     }
 
@@ -67,12 +69,16 @@ public final class RoleplayViewModel {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !sending else { return .ignored }
         let history = messages + [ChatMessage(role: .user, text: text)]
-        sending = true; errorMessage = nil; defer { sending = false }
+        sending = true; errorMessage = nil; needsSignIn = false; defer { sending = false }
         do {
             let reply = try await sendMessage.execute(history: history, language: scenario.language, scenario: "\(scenario.title). Nhân vật: \(scenario.character). Mục tiêu của người học: \(scenario.goal)")
             messages = history + reply
             input = ""
             return .sent
+        } catch DomainError.signInRequired {
+            needsSignIn = true
+            errorMessage = ErrorMessage.from(DomainError.signInRequired)
+            return .failed
         } catch DomainError.aiLimitReached {
             return .limitReached
         } catch {

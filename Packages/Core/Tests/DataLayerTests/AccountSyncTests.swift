@@ -179,8 +179,7 @@ final class AccountSyncTests: XCTestCase {
 
     func testSignedOutFeaturesAskToSignIn() async throws {
         let api = APIClient(baseURL: base, tokens: InMemoryTokenStore(), fetch: { _ in XCTFail("không được gọi mạng"); return (Data(), 500) })
-        let left = await RemoteAIRepository(api: api).remainingFreeTurns()
-        XCTAssertEqual(left, 0)
+        do { _ = try await RemoteAIRepository(api: api).remainingFreeTurns(); XCTFail() } catch { XCTAssertEqual(error as? DomainError, .signInRequired) }
         do { _ = try await RemoteAIRepository(api: api).tutorAnswer(question: "x", imageData: nil); XCTFail() } catch { XCTAssertEqual(error as? DomainError, .signInRequired) }
         let history = try await RemoteBillingRepository(api: api).history()
         XCTAssertEqual(history, [])
@@ -251,5 +250,36 @@ final class PremiumCatalogTests: XCTestCase {
         XCTAssertEqual(plans[0].displayPrice, "899.000 đ")
         XCTAssertTrue(plans[0].isBestValue); XCTAssertEqual(plans[0].trialDays, 7)
         XCTAssertFalse(plans[1].isBestValue)
+    }
+}
+
+final class AIQuotaTests: XCTestCase {
+    struct NoPremium: PurchaseService {
+        func plans() async throws -> [PremiumPlan] { [] }
+        func purchase(planID: String) async throws -> PurchaseOutcome { .cancelled }
+        func restore() async throws {}
+        func hasActivePremium() async -> Bool { false }
+    }
+    func quota(_ fetch: @escaping HTTPFetch, signedIn: Bool = true) -> CheckAIQuotaUseCase {
+        let api = APIClient(baseURL: URL(string: "https://api.test/v1")!, tokens: InMemoryTokenStore(signedIn ? "tok" : nil), fetch: fetch)
+        return CheckAIQuotaUseCase(ai: RemoteAIRepository(api: api), purchases: NoPremium())
+    }
+
+    /// Lỗi cũ: mất mạng / máy chủ lỗi bị coi là "hết lượt"
+    func testOfflineOrServerErrorDoesNotShowLimit() async throws {
+        try await quota({ _ in throw URLError(.cannotConnectToHost) }).ensureAvailable()
+        try await quota({ _ in (Data(), 500) }).ensureAvailable()
+    }
+
+    func testOnlyBlocksWhenServerSaysZero() async throws {
+        try await quota({ _ in (Data(#"{"remaining":2,"enabled":true}"#.utf8), 200) }).ensureAvailable()
+        try await quota({ _ in (Data(#"{"remaining":null,"enabled":true}"#.utf8), 200) }).ensureAvailable()
+        do { try await quota({ _ in (Data(#"{"remaining":0,"enabled":true}"#.utf8), 200) }).ensureAvailable(); XCTFail() }
+        catch { XCTAssertEqual(error as? DomainError, .aiLimitReached) }
+    }
+
+    func testSignedOutAsksToSignIn() async {
+        do { try await quota({ _ in XCTFail("không gọi mạng"); return (Data(), 500) }, signedIn: false).ensureAvailable(); XCTFail() }
+        catch { XCTAssertEqual(error as? DomainError, .signInRequired) }
     }
 }

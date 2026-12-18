@@ -10,12 +10,11 @@ public struct AiLimitSheet: View {
         VStack(spacing: 14) {
             TNIconBox(.sparkle, tone: .success, size: 64, radius: 20).padding(.top, 8)
             VStack(spacing: 6) {
-                Text("Hết 5 lượt AI miễn phí hôm nay").font(TNFont.ui(22, .bold)).multilineTextAlignment(.center)
-                Text("Lượt mới sẽ có lúc 00:00. Hoặc chọn một cách bên dưới:").font(TNFont.ui(14)).foregroundStyle(TNColor.ink3).multilineTextAlignment(.center)
+                Text("Hết lượt AI miễn phí hôm nay").font(TNFont.ui(22, .bold)).multilineTextAlignment(.center)
+                Text("Lượt mới sẽ có lúc 00:00 (giờ Việt Nam). Hoặc nâng cấp để dùng AI không giới hạn.").font(TNFont.ui(14)).foregroundStyle(TNColor.ink3).multilineTextAlignment(.center)
             }
-            HStack(spacing: 4) { ForEach(0..<5, id: \.self) { _ in Capsule().fill(TNColor.success).frame(height: 6) } }
             option(.crown, title: "Premium · AI không giới hạn", sub: "Đóng vai, gia sư, chấm bài thoải mái", highlighted: true) { dismiss(); router.push(.premium) }
-            option(.gift, title: "Mời 1 bạn, nhận thêm 3 lượt", sub: "Bạn của bạn cũng được 7 ngày Premium", highlighted: false) { dismiss(); router.push(.referral) }
+            option(.gift, title: "Mời bạn học cùng", sub: "Gửi mã giới thiệu của bạn cho bạn bè", highlighted: false) { dismiss(); router.push(.referral) }
             Button("Để mai học tiếp") { dismiss() }.font(TNFont.ui(15, .semibold)).foregroundStyle(TNColor.ink2).frame(height: 44)
         }
         .padding(.horizontal, 20)

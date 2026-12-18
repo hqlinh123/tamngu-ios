@@ -30,6 +30,7 @@ public struct AiTutorView: View {
                     ForEach(viewModel.messages) { m in ChatBubble(message: m) }
                     if viewModel.sending { ProgressView().frame(maxWidth: .infinity, alignment: .leading) }
                     if let e = viewModel.errorMessage { Text(e).font(TNFont.ui(13)).foregroundStyle(TNColor.jaInk).frame(maxWidth: .infinity, alignment: .leading) }
+                    if viewModel.needsSignIn { Button("Đăng nhập") { router.authFlow = [.login] }.buttonStyle(.tnSmallSoft).frame(maxWidth: .infinity, alignment: .leading) }
                 }
                 .padding(16)
             }

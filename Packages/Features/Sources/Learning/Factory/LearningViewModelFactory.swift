@@ -8,7 +8,7 @@ extension UseCases {
         .init(lessonID: lessonID, startLesson: startLesson, finishLesson: finishLesson, getCourseMap: getCourseMap,
               preferences: learningPreferences, speak: speakText, recognize: recognizeSpeech)
     }
-    public func makeWritingViewModel() -> WritingViewModel { .init() }
+    public func makeWritingViewModel() -> WritingViewModel { .init(getHanzi: getHanzi, speak: speakText) }
     /// Màn kết quả mở trực tiếp (không qua bài học) — hiện kết quả trống
     public func makeLessonCompleteViewModel() -> LessonCompleteViewModel {
         .init(result: LessonResult(xp: 0, accuracy: 0, newWords: 0, streak: 0), title: "")

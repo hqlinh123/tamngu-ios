@@ -116,3 +116,52 @@ public struct TrapPair: Codable, Hashable, Sendable, Identifiable {
         self.chinese = chinese; self.chineseReading = chineseReading; self.chineseMeaning = chineseMeaning; self.tip = tip
     }
 }
+
+/// Một chữ Hán và các từ trong kho có chứa nó (tạo từ nội dung khoá học)
+public struct HanziInfo: Hashable, Sendable, Identifiable {
+    public var id: String { character }
+    public let character: String
+    /// Âm Hán Việt, pinyin, nghĩa — lấy từ từ một chữ, hoặc tách theo âm tiết của từ ghép
+    public var hanViet: String?
+    public var pinyin: String?
+    public var meaning: String?
+    public var words: [Word]
+    public init(character: String, hanViet: String?, pinyin: String?, meaning: String?, words: [Word]) {
+        self.character = character; self.hanViet = hanViet; self.pinyin = pinyin; self.meaning = meaning; self.words = words
+    }
+
+    /// Dựng danh sách chữ Hán từ kho từ (chữ giản thể của tiếng Trung)
+    public static func build(from entries: [VocabularyEntry], learned: Set<String> = []) -> [HanziInfo] {
+        func isHan(_ ch: Character) -> Bool { ch.unicodeScalars.allSatisfy { (0x4E00...0x9FFF).contains($0.value) } }
+        var byChar: [String: [VocabularyEntry]] = [:]
+        var order: [String] = []
+        for e in entries {
+            for ch in e.word.chinese where isHan(ch) {
+                let c = String(ch)
+                if byChar[c] == nil { order.append(c) }
+                if !(byChar[c]?.contains { $0.id == e.id } ?? false) { byChar[c, default: []].append(e) }
+            }
+        }
+        let infos = order.map { c -> HanziInfo in
+            let list = byChar[c] ?? []
+            var hv: String?, py: String?, meaning: String?
+            if let single = list.first(where: { $0.word.chinese == c }) {
+                hv = single.word.hanViet; py = single.word.pinyin; meaning = single.word.vietnamese
+            }
+            // Tách âm tiết của từ ghép khi số âm tiết khớp số chữ
+            for e in list where hv == nil || py == nil {
+                let chars = e.word.chinese.filter(isHan).map(String.init)
+                guard let i = chars.firstIndex(of: c) else { continue }
+                if hv == nil, let h = e.word.hanViet?.split(separator: " "), h.count == chars.count { hv = String(h[i]) }
+                if py == nil, let p = e.word.pinyin?.split(separator: " "), p.count == chars.count { py = String(p[i]) }
+            }
+            return HanziInfo(character: c, hanViet: hv, pinyin: py, meaning: meaning, words: list.map(\.word))
+        }
+        // Chữ người học đã gặp trước, rồi chữ có nhiều từ ghép
+        return infos.sorted { a, b in
+            let la = a.words.contains { learned.contains($0.id) }, lb = b.words.contains { learned.contains($0.id) }
+            if la != lb { return la }
+            return a.words.count > b.words.count
+        }
+    }
+}

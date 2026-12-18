@@ -30,3 +30,9 @@ public struct GetGameWordsUseCase: Sendable {
     public func traps() async throws -> [TrapPair] { try await content.trapPairs() }
     public init(content: ContentRepository) { self.content = content }
 }
+
+public struct GetHanziUseCase: Sendable {
+    public let content: ContentRepository
+    public func execute() async throws -> [HanziInfo] { try await content.hanzi() }
+    public init(content: ContentRepository) { self.content = content }
+}

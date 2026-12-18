@@ -9,4 +9,6 @@ public protocol ContentRepository: Sendable {
     /// Từ cho trò chơi: ưu tiên từ người học đã gặp, đủ cả 3 ngôn ngữ
     func gameWords(count: Int) async throws -> [Word]
     func trapPairs() async throws -> [TrapPair]
+    /// Chữ Hán có trong kho từ, kèm từ ghép
+    func hanzi() async throws -> [HanziInfo]
 }

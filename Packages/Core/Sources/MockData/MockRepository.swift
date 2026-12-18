@@ -76,6 +76,7 @@ public struct MockRepository: AuthRepository, UserRepository, LearningRepository
     public func games() async throws -> [GameInfo] { SampleData.games }
     public func dailyGames() async throws -> [DailyGame] { SampleData.dailyGames }
     public func gameWords(count: Int) async throws -> [Word] { Array(SampleData.words.prefix(count)) }
+    public func hanzi() async throws -> [HanziInfo] { HanziInfo.build(from: SampleData.words.map { VocabularyEntry(word: $0, sentences: [:]) }) }
     public func trapPairs() async throws -> [TrapPair] {
         [TrapPair(id: "tegami", japanese: "手紙", japaneseReading: "てがみ", japaneseMeaning: "lá thư", chinese: "手纸", chineseReading: "shǒuzhǐ", chineseMeaning: "giấy vệ sinh"),
          TrapPair(id: "benkyo", japanese: "勉強", japaneseReading: "べんきょう", japaneseMeaning: "học tập", chinese: "勉强", chineseReading: "miǎnqiǎng", chineseMeaning: "miễn cưỡng"),

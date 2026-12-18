@@ -348,6 +348,11 @@ extension LocalRepository: ContentRepository {
 
     public func trapPairs() async throws -> [TrapPair] { try await content.content().traps ?? [] }
 
+    public func hanzi() async throws -> [HanziInfo] {
+        let c = try await content.content(); let p = await store.load()
+        return HanziInfo.build(from: c.entries, learned: Set(p.cards.keys))
+    }
+
     /// Trò chơi hằng ngày: sinh từ các từ người học đã gặp (hoặc từ đầu khoá học nếu mới bắt đầu)
     public func dailyGames() async throws -> [DailyGame] {
         let c = try await content.content(); let p = await store.load()

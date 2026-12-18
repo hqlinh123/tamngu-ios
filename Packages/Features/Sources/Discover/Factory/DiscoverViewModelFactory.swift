@@ -6,7 +6,7 @@ import PresentationKit
 extension UseCases {
     public func makeRoleplayViewModel() -> RoleplayViewModel { .init(sendMessage: sendRoleplayMessage, getProfile: getProfile) }
     public func makeAiTutorViewModel() -> AiTutorViewModel { .init(askTutor: askAITutor) }
-    public func makeHanziMapViewModel() -> HanziMapViewModel { .init(speak: speakText) }
+    public func makeHanziMapViewModel() -> HanziMapViewModel { .init(getHanzi: getHanzi, speak: speakText) }
     public func makeHandwritingViewModel() -> HandwritingViewModel { .init() }
     public func makeExamPrepViewModel() -> ExamPrepViewModel { .init() }
 }

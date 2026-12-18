@@ -1,0 +1,306 @@
+// Cơ sở dữ liệu Tam Ngữ: nội dung khoá học (CMS), người học, thanh toán, số liệu sử dụng
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  OWNER // toàn quyền, quản lý tài khoản quản trị
+  EDITOR // sửa nội dung, duyệt AI, quản lý người dùng
+  VIEWER // chỉ xem
+}
+
+enum Language {
+  en
+  ja
+  zh
+}
+
+enum ContentStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  ARCHIVED
+}
+
+enum AiItemKind {
+  WORDS
+  SENTENCES
+  ARTICLE
+  GAME_SET
+}
+
+enum AiItemStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Plan {
+  FREE
+  PREMIUM
+}
+
+enum PaymentStatus {
+  PAID
+  PENDING
+  REFUNDED
+  FAILED
+}
+
+enum BookingStatus {
+  PENDING
+  PAID
+  CANCELLED
+  DONE
+}
+
+// MARK: Quản trị
+
+model AdminUser {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String
+  passwordHash String
+  role         AdminRole  @default(EDITOR)
+  active       Boolean    @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  auditLogs    AuditLog[]
+}
+
+model AuditLog {
+  id        String    @id @default(cuid())
+  adminId   String?
+  admin     AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  action    String // create | update | delete | approve | reject | publish | import | login
+  entity    String
+  entityId  String?
+  detail    Json?
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// MARK: Nội dung khoá học
+
+/// Bộ từ / chủ đề (Unit trong lộ trình), ví dụ "Du lịch"
+model Unit {
+  id        String   @id // slug: travel, food…
+  title     String
+  icon      String   @default("book")
+  position  Int
+  published Boolean  @default(false)
+  lessons   Lesson[]
+  words     Word[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Lesson {
+  id        String       @id @default(cuid())
+  unitId    String
+  unit      Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  position  Int
+  title     String?
+  published Boolean      @default(true)
+  words     LessonWord[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([unitId, position])
+}
+
+model LessonWord {
+  lessonId String
+  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  wordId   String
+  word     Word   @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@id([lessonId, wordId])
+}
+
+/// Một mục từ = một nghĩa tiếng Việt, kèm Anh · Nhật · Trung
+model Word {
+  id           String        @id // slug: station, passport…
+  vietnamese   String
+  english      String
+  ipa          String?
+  japanese     String
+  kana         String?
+  romaji       String?
+  chinese      String
+  pinyin       String?
+  hanViet      String?
+  partOfSpeech String?
+  level        String        @default("A1")
+  status       ContentStatus @default(DRAFT)
+  source       String        @default("manual") // manual | csv | ai | seed
+  unitId       String?
+  unit         Unit?         @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  sentences    Sentence[]
+  audio        AudioAsset[]
+  lessons      LessonWord[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([unitId])
+  @@index([status])
+}
+
+/// Câu ví dụ của một từ trong một ngôn ngữ; tokens dùng cho bài sắp xếp câu
+model Sentence {
+  id         String   @id @default(cuid())
+  wordId     String
+  word       Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  language   Language
+  text       String
+  reading    String?
+  vietnamese String
+  tokens     String[]
+
+  @@unique([wordId, language])
+}
+
+model AudioAsset {
+  id         String   @id @default(cuid())
+  wordId     String
+  word       Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  language   Language
+  url        String
+  sizeBytes  Int?
+  voice      String?
+  createdAt  DateTime @default(now())
+
+  @@unique([wordId, language])
+}
+
+model Article {
+  id              String        @id
+  language        Language
+  title           String
+  vietnameseTitle String
+  level           String
+  minutes         Int           @default(3)
+  glyph           String        @default("A")
+  /// [{ text, reading?, vietnamese }]
+  paragraphs      Json
+  status          ContentStatus @default(DRAFT)
+  source          String        @default("manual")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+/// Nội dung do AI tạo, chờ người duyệt trước khi lên app
+model AiItem {
+  id           String       @id @default(cuid())
+  kind         AiItemKind
+  title        String
+  summary      String
+  payload      Json
+  status       AiItemStatus @default(PENDING)
+  note         String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime     @default(now())
+
+  @@index([status, createdAt])
+}
+
+/// Bản nội dung đã xuất bản cho app (app tải bản mới nhất)
+model ContentRelease {
+  version       Int      @id @default(autoincrement())
+  snapshot      Json
+  wordCount     Int
+  publishedById String?
+  note          String?
+  createdAt     DateTime @default(now())
+}
+
+// MARK: Người học & doanh thu
+
+model AppUser {
+  id               String     @id @default(cuid())
+  email            String     @unique
+  name             String
+  plan             Plan       @default(FREE)
+  premiumUntil     DateTime?
+  blocked          Boolean    @default(false)
+  languages        Language[]
+  dailyGoalMinutes Int        @default(20)
+  totalXp          Int        @default(0)
+  streakDays       Int        @default(0)
+  lastActiveAt     DateTime?
+  createdAt        DateTime   @default(now())
+  payments         Payment[]
+  bookings         Booking[]
+
+  @@index([createdAt])
+}
+
+/// Sự kiện sử dụng app (để thống kê). name: app_open, signup, lesson_start, lesson_complete, lesson_abandon, purchase
+model Event {
+  id        BigInt   @id @default(autoincrement())
+  deviceId  String
+  userId    String?
+  name      String
+  lessonId  String?
+  props     Json?
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([deviceId, createdAt])
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  userId    String
+  user      AppUser       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider  String // appstore | momo | zalopay | vnpay | card
+  productId String
+  amount    Int // VND
+  status    PaymentStatus @default(PAID)
+  createdAt DateTime      @default(now())
+
+  @@index([createdAt])
+}
+
+model Tutor {
+  id        String    @id
+  name      String
+  initial   String
+  language  Language
+  headline  String
+  tags      String[]
+  rating    Float     @default(5)
+  priceVnd  Int
+  active    Boolean   @default(true)
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Booking {
+  id        String        @id @default(cuid())
+  tutorId   String
+  tutor     Tutor         @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  userId    String
+  user      AppUser       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startsAt  DateTime
+  status    BookingStatus @default(PENDING)
+  amount    Int
+  method    String
+  createdAt DateTime      @default(now())
+}

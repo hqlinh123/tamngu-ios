@@ -2,7 +2,9 @@ name: iOS CI
 
 on:
   push:
+    paths: ['Packages/**', 'TamNgu/**', 'TamNgu.xcodeproj/**', 'scripts/**', '.github/workflows/ios.yml']
   pull_request:
+    paths: ['Packages/**', 'TamNgu/**', 'TamNgu.xcodeproj/**', 'scripts/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 
 concurrency:

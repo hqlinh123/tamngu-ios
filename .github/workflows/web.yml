@@ -1,0 +1,107 @@
+name: Backend & Admin CI
+
+on:
+  push:
+    paths: ['backend/**', 'admin/**', 'Packages/Core/Sources/DataLayer/Resources/course.json', '.github/workflows/web.yml']
+  pull_request:
+    paths: ['backend/**', 'admin/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  backend:
+    name: Backend (NestJS + Prisma + PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tamngu_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tamngu_test
+      JWT_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Cài thư viện
+        run: npm ci
+      - name: Tạo Prisma client
+        run: npx prisma generate
+      - name: Kiểm tra migration khớp schema
+        id: migrate
+        run: |
+          status=0
+          npx prisma migrate deploy > ../backend-migrate.log 2>&1 || status=$?
+          # In ra SQL còn thiếu (nếu schema đổi mà chưa có migration)
+          npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script > ../migration-diff.sql 2>>../backend-migrate.log || true
+          cat ../backend-migrate.log
+          if grep -qE "CREATE|ALTER|DROP" ../migration-diff.sql; then
+            echo "::error::Schema đã đổi nhưng chưa có migration — xem migration-diff.sql"
+            status=1
+          fi
+          exit $status
+      - name: Type-check & build
+        if: always() && steps.migrate.outcome != 'cancelled'
+        run: |
+          status=0
+          npm run lint > ../backend-build.log 2>&1 || status=$?
+          npm run build >> ../backend-build.log 2>&1 || status=$?
+          cat ../backend-build.log
+          exit $status
+      - name: Test e2e
+        if: always() && steps.migrate.outcome != 'cancelled'
+        run: |
+          status=0
+          [ -d prisma/migrations ] || npx prisma db push --skip-generate --accept-data-loss
+          npm test > ../backend-test.log 2>&1 || status=$?
+          tail -150 ../backend-test.log
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-logs
+          path: |
+            *.log
+            *.sql
+
+  logs:
+    name: Đẩy log lên nhánh ci-logs-web
+    runs-on: ubuntu-latest
+    needs: [backend]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: /tmp/artifacts
+      - name: Đẩy log
+        run: |
+          mkdir -p /tmp/out
+          find /tmp/artifacts -name "*.log" -exec cp {} /tmp/out/ \; 2>/dev/null || true
+          find /tmp/artifacts -name "*.sql" -exec cp {} /tmp/out/ \; 2>/dev/null || true
+          echo "run: ${{ github.run_id }} commit: ${{ github.sha }} backend: ${{ needs.backend.result }}" > /tmp/out/summary.txt
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan ci-logs-web
+          git rm -rf --cached . > /dev/null 2>&1 || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/out/* . 2>/dev/null || true
+          git add -A && git commit -qm "Web CI logs ${{ github.run_id }}" && git push -f origin ci-logs-web

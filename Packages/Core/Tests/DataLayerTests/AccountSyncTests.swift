@@ -72,9 +72,9 @@ final class AccountSyncTests: XCTestCase {
 
     func testMergeKeepsEverythingFromBothDevices() {
         let t0 = Date(timeIntervalSince1970: 1_800_000_000)
-        var a = makeProgress(day: "2026-12-17", minutes: 10, xp: 30, lessons: ["en.greetings.1"], cards: ["hello": CardState(reps: 1, due: t0)])
+        var a = makeProgress(day: "2026-12-17", minutes: 10, xp: 30, lessons: ["en.greetings.1"], cards: ["hello": CardState(due: t0, reps: 1)])
         a.savedWords = ["hello"]
-        var b = makeProgress(day: "2026-12-17", minutes: 4, xp: 50, lessons: ["en.greetings.2"], cards: ["hello": CardState(reps: 3, due: t0.addingTimeInterval(9000)), "thanks": CardState(due: t0)])
+        var b = makeProgress(day: "2026-12-17", minutes: 4, xp: 50, lessons: ["en.greetings.2"], cards: ["hello": CardState(due: t0.addingTimeInterval(9000), reps: 3), "thanks": CardState(due: t0)])
         b.activity["2026-12-18"] = DayActivity(minutes: 6, xp: 20, lessons: 1)
         b.savedWords = ["thanks"]; b.languages = [.japanese]
         let m = a.merged(with: b)

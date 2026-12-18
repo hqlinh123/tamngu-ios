@@ -98,6 +98,13 @@ public struct RemoteConfigDTO: Codable, Sendable, Equatable {
     public var maintenanceMessage: String
     public var minAppVersion: String
     public var supportEmail: String
+    /// Mẫu câu và cài đặt mặc định nhắc học (trang quản trị)
+    public var reminderTemplates: [String: ReminderTemplate]?
+    public var reminderDefaults: [ReminderSetting]?
+
+    public var reminderConfig: ReminderConfig {
+        ReminderConfig(templates: reminderTemplates ?? ReminderTemplate.defaults, defaults: ReminderSetting.normalized(reminderDefaults ?? ReminderSetting.defaults))
+    }
 
     public static let defaults = RemoteConfigDTO(aiFreeTurnsPerDay: 5, dailyGoalOptions: [10, 20, 30],
         premiumProducts: ["vn.tamngu.premium.yearly", "vn.tamngu.premium.monthly", "vn.tamngu.premium.family"],

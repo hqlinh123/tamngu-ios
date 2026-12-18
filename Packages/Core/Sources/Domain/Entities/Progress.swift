@@ -80,6 +80,9 @@ public struct LearnerProgress: Codable, Hashable, Sendable {
     public var premiumProductId: String?
     /// Số lần chọn sai từng cặp bẫy Nhật – Trung (sổ nhầm lẫn chéo)
     public var mixups: [String: Int]?
+    /// Cài đặt nhắc học (đồng bộ theo tài khoản) và lúc sửa gần nhất — hai máy khác nhau thì lấy bản sửa sau
+    public var reminders: [ReminderSetting]?
+    public var remindersUpdatedAt: Date?
 
     public init(name: String = "Bạn", email: String = "", createdAt: Date = .now, dailyGoalMinutes: Int = 20,
                 languages: [Language] = [.english], totalXP: Int = 0, activity: [String: DayActivity] = [:],
@@ -172,6 +175,9 @@ extension LearnerProgress {
         }
         for id in other.savedWords where !r.savedWords.contains(id) { r.savedWords.append(id) }
         for lang in other.languages where !r.languages.contains(lang) { r.languages.append(lang) }
+        if let theirs = other.reminders, (other.remindersUpdatedAt ?? .distantPast) > (remindersUpdatedAt ?? .distantPast) || reminders == nil {
+            r.reminders = theirs; r.remindersUpdatedAt = other.remindersUpdatedAt
+        }
         if let theirs = other.mixups {
             var m = mixups ?? [:]
             for (id, n) in theirs { m[id] = max(n, m[id] ?? 0) }

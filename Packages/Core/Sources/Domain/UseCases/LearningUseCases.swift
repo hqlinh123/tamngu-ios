@@ -60,11 +60,39 @@ public struct SpeakTextUseCase: Sendable {
     public init(speech: SpeechService) { self.speech = speech }
 }
 
+/// Cài đặt nhắc học: đọc, lưu (đồng bộ theo tài khoản), lập lại lịch thông báo từ tình hình học thật
 public struct UpdateRemindersUseCase: Sendable {
     public let scheduler: ReminderScheduler
+    public let repository: ReminderRepository
+    public init(scheduler: ReminderScheduler, repository: ReminderRepository) { self.scheduler = scheduler; self.repository = repository }
+
     public func requestPermission() async -> Bool { await scheduler.requestPermission() }
-    public func execute(_ settings: [ReminderSetting]) async { await scheduler.apply(settings) }
-    public init(scheduler: ReminderScheduler) { self.scheduler = scheduler }
+    public func load() async -> [ReminderSetting] { ReminderSetting.normalized(await repository.reminderSettings()) }
+
+    /// Lưu rồi đặt lại thông báo
+    public func execute(_ settings: [ReminderSetting]) async {
+        try? await repository.saveReminderSettings(settings)
+        await refresh(settings)
+    }
+
+    /// Đặt lại thông báo (gọi khi mở / thoát app, sau khi học xong)
+    public func refresh(_ settings: [ReminderSetting]? = nil) async {
+        let s: [ReminderSetting]
+        if let settings { s = settings } else { s = await load() }
+        let plan = ReminderPlanner.plan(s, config: await repository.reminderConfig(), context: await repository.reminderContext())
+        await scheduler.schedule(plan)
+    }
+
+    /// Nội dung thông báo giờ học chính sắp tới — cho thẻ xem trước
+    public func preview(_ settings: [ReminderSetting]) async -> PlannedReminder? {
+        var main = settings
+        for i in main.indices where main[i].kind == .mainStudy { main[i].isOn = true; main[i].weekdays = Set(1...7) }
+        main = main.filter { $0.kind == .mainStudy }
+        var ctx = await repository.reminderContext()
+        ctx.minutesToday = 0
+        return ReminderPlanner.plan(main, config: await repository.reminderConfig(), context: ctx, days: 2, limit: 1).first
+    }
+}
 }
 
 /// Nghe người học nói và trả về văn bản nhận dạng được

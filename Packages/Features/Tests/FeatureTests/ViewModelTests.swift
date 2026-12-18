@@ -6,6 +6,7 @@ import MockData
 @testable import Vocabulary
 @testable import Profile
 @testable import Payments
+@testable import Home
 
 /// Test ViewModel với UseCase chạy trên dữ liệu mẫu (`UseCases.preview`)
 @MainActor
@@ -115,5 +116,31 @@ final class ViewModelTests: XCTestCase {
             XCTAssertEqual(vm.planTitle, "Gói miễn phí")
         }
         XCTAssertFalse(vm.records.isEmpty)
+    }
+
+    func testRemindersAreSavedAndPreviewUsesRealContent() async {
+        let repo = InMemoryReminderRepository()
+        let mock = UseCases.mock
+        let useCases = UseCases(auth: mock.auth, user: mock.user, learning: mock.learning, vocabulary: mock.vocabulary, content: mock.content,
+                                ai: mock.ai, tutors: mock.tutors, billing: mock.billing, preferences: mock.preferences, purchases: mock.purchases,
+                                reminders: mock.reminders, speech: mock.speech, recognizer: mock.recognizer, reminderData: repo)
+        let vm = useCases.makeRemindersViewModel()
+        await vm.load()
+        XCTAssertEqual(vm.preview?.title, "Đến giờ học rồi!")
+        XCTAssertTrue(vm.preview?.body.contains("Đặt phòng khách sạn") == true)
+        let six = Calendar.current.date(bySettingHour: 6, minute: 45, second: 0, of: .now)!
+        vm.setTime(.mainStudy, six)
+        vm.set(.streakGuard, isOn: false)
+        vm.toggleDay(7)
+        await vm.flush()
+        let saved = await repo.reminderSettings()
+        XCTAssertEqual(saved.first { $0.kind == .mainStudy }?.hour, 6)
+        XCTAssertEqual(saved.first { $0.kind == .mainStudy }?.minute, 45)
+        XCTAssertEqual(saved.first { $0.kind == .mainStudy }?.weekdays.contains(7), true)
+        XCTAssertEqual(saved.first { $0.kind == .streakGuard }?.isOn, false)
+        // Mở lại màn: đọc đúng bản đã lưu
+        let again = useCases.makeRemindersViewModel()
+        await again.load()
+        XCTAssertTrue(again.subtitle(.mainStudy).hasPrefix("06:45"))
     }
 }

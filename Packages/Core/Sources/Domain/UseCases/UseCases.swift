@@ -15,6 +15,7 @@ public struct UseCases: Sendable {
     public let preferences: PreferencesRepository
     public let purchases: PurchaseService
     public let reminders: ReminderScheduler
+    public let reminderData: ReminderRepository
     public let speech: SpeechService
     public let recognizer: SpeechRecognitionService
     public let handwriting: HandwritingRecognitionService
@@ -22,11 +23,12 @@ public struct UseCases: Sendable {
     public init(auth: AuthRepository, user: UserRepository, learning: LearningRepository, vocabulary: VocabularyRepository,
                 content: ContentRepository, ai: AIRepository, tutors: TutorRepository, billing: BillingRepository,
                 preferences: PreferencesRepository, purchases: PurchaseService, reminders: ReminderScheduler, speech: SpeechService,
-                recognizer: SpeechRecognitionService, handwriting: HandwritingRecognitionService = NoHandwritingRecognizer()) {
+                recognizer: SpeechRecognitionService, handwriting: HandwritingRecognitionService = NoHandwritingRecognizer(),
+                reminderData: ReminderRepository = InMemoryReminderRepository()) {
         self.auth = auth; self.user = user; self.learning = learning; self.vocabulary = vocabulary
         self.content = content; self.ai = ai; self.tutors = tutors; self.billing = billing
         self.preferences = preferences; self.purchases = purchases; self.reminders = reminders; self.speech = speech
-        self.recognizer = recognizer; self.handwriting = handwriting
+        self.recognizer = recognizer; self.handwriting = handwriting; self.reminderData = reminderData
     }
 
     public var recognizeHandwriting: RecognizeHandwritingUseCase { .init(recognizer: handwriting) }
@@ -54,7 +56,7 @@ public struct UseCases: Sendable {
     public var finishLesson: FinishLessonUseCase { .init(learning: learning) }
     public var speakText: SpeakTextUseCase { .init(speech: speech) }
     public var recognizeSpeech: RecognizeSpeechUseCase { .init(recognizer: recognizer) }
-    public var updateReminders: UpdateRemindersUseCase { .init(scheduler: reminders) }
+    public var updateReminders: UpdateRemindersUseCase { .init(scheduler: reminders, repository: reminderData) }
 
     // Từ vựng
     public var getVocabularyOverview: GetVocabularyOverviewUseCase { .init(vocabulary: vocabulary) }

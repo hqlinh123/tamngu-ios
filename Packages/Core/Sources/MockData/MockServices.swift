@@ -16,7 +16,7 @@ public struct MockPurchaseService: PurchaseService {
 public struct MockReminderScheduler: ReminderScheduler {
     public init() {}
     public func requestPermission() async -> Bool { true }
-    public func apply(_ settings: [ReminderSetting]) async {}
+    public func schedule(_ reminders: [PlannedReminder]) async {}
 }
 public struct MockSpeech: SpeechService {
     public init() {}

@@ -10,9 +10,14 @@ public struct LocalRepository: Sendable {
     let now: @Sendable () -> Date
     let calendar: Calendar
 
+    /// Mẫu câu và cài đặt mặc định nhắc học (từ trang quản trị)
+    let reminderConfigSource: @Sendable () async -> ReminderConfig
+
     public init(content: ContentSource, store: ProgressStore, events: EventReporter = NoopEventReporter(),
-                now: @escaping @Sendable () -> Date = { .now }, calendar: Calendar = .current) {
+                now: @escaping @Sendable () -> Date = { .now }, calendar: Calendar = .current,
+                reminderConfig: @escaping @Sendable () async -> ReminderConfig = { .standard }) {
         self.content = content; self.store = store; self.events = events; self.now = now; self.calendar = calendar
+        self.reminderConfigSource = reminderConfig
     }
 
     // MARK: Tiện ích nội bộ
@@ -437,4 +442,38 @@ public enum GameCatalog {
         .init(id: "g3", kind: .trap, title: "Cặp bẫy Nhật–Trung", tag: "Đọc · MỚI", isNew: true),
         .init(id: "g4", kind: .rain, title: "Mưa chữ", tag: "Tốc độ · MỚI", isNew: true),
     ]
+}
+
+// MARK: - Nhắc học
+
+extension LocalRepository: ReminderRepository {
+    public func reminderSettings() async -> [ReminderSetting] {
+        if let saved = await store.load().reminders { return ReminderSetting.normalized(saved) }
+        return ReminderSetting.normalized(await reminderConfigSource().defaults)
+    }
+
+    public func saveReminderSettings(_ settings: [ReminderSetting]) async throws {
+        let at = now()
+        try await store.update { p in p.reminders = settings; p.remindersUpdatedAt = at }
+    }
+
+    public func reminderConfig() async -> ReminderConfig { await reminderConfigSource() }
+
+    public func reminderContext() async -> ReminderContext {
+        let p = await store.load(); let date = now()
+        let language = p.languages.first ?? .english
+        let next = try? await courseMap(for: language).first { $0.state == .current }
+        // Từ để giới thiệu: chưa học trước, xáo theo ngày để mỗi ngày khác nhau
+        var words: [Word] = []
+        if let c = try? await content.content() {
+            var rng = SeededGenerator(string: DayKey.key(for: date, calendar: calendar))
+            let fresh = c.entries.filter { p.cards[$0.id] == nil }.shuffled(using: &rng)
+            let seen = c.entries.filter { p.cards[$0.id] != nil }.shuffled(using: &rng)
+            words = (fresh + seen).prefix(60).map { word($0, p) }
+        }
+        return ReminderContext(now: date, calendar: calendar, dailyGoalMinutes: p.dailyGoalMinutes,
+                               minutesToday: p.minutes(on: date, calendar: calendar), streak: p.streak(at: date, calendar: calendar),
+                               nextLessonTitle: next.map { $0.title.isEmpty ? $0.unitTitle : $0.title },
+                               dueDates: p.cards.values.map(\.due), words: words, language: language)
+    }
 }

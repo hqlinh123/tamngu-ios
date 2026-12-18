@@ -6,5 +6,5 @@ import PresentationKit
 extension UseCases {
     public func makeHomeViewModel() -> HomeViewModel { .init(getDashboard: getHomeDashboard) }
     public func makeCourseMapViewModel() -> CourseMapViewModel { .init(getCourseMap: getCourseMap) }
-    public func makeRemindersViewModel() -> RemindersViewModel { .init(settings: ReminderSetting.defaults, updateReminders: updateReminders) }
+    public func makeRemindersViewModel() -> RemindersViewModel { .init(updateReminders: updateReminders) }
 }

@@ -75,17 +75,20 @@ public struct MockRepository: AuthRepository, UserRepository, LearningRepository
     }
     public func games() async throws -> [GameInfo] { SampleData.games }
     public func dailyGames() async throws -> [DailyGame] { SampleData.dailyGames }
+    public func gameWords(count: Int) async throws -> [Word] { Array(SampleData.words.prefix(count)) }
+    public func trapPairs() async throws -> [TrapPair] {
+        [TrapPair(id: "tegami", japanese: "手紙", japaneseReading: "てがみ", japaneseMeaning: "lá thư", chinese: "手纸", chineseReading: "shǒuzhǐ", chineseMeaning: "giấy vệ sinh"),
+         TrapPair(id: "benkyo", japanese: "勉強", japaneseReading: "べんきょう", japaneseMeaning: "học tập", chinese: "勉强", chineseReading: "miǎnqiǎng", chineseMeaning: "miễn cưỡng"),
+         TrapPair(id: "kisha", japanese: "汽車", japaneseReading: "きしゃ", japaneseMeaning: "tàu hoả", chinese: "汽车", chineseReading: "qìchē", chineseMeaning: "ô tô")]
+    }
 
     // AI
     public func remainingFreeTurns() async -> Int? { 0 }
-    public func roleplayReply(history: [ChatMessage], language: Language) async throws -> [ChatMessage] {
+    public func roleplayReply(history: [ChatMessage], language: Language, scenario: String?) async throws -> [ChatMessage] {
         await delay(); return [ChatMessage(role: .assistant, text: "かしこまりました。少々お待ちください。", translation: "Vâng ạ. Xin chờ một chút.")]
     }
     public func tutorAnswer(question: String, imageData: Data?) async throws -> ChatMessage {
         await delay(); return ChatMessage(role: .assistant, text: "了 nói việc đã xong ở một lúc cụ thể. 过 nói về trải nghiệm từng có.")
-    }
-    public func pronunciationScore(audioURL: URL, expected: String) async throws -> PronunciationScore {
-        PronunciationScore(overall: 86, accuracy: 88, fluency: 84, intonation: 79, weakWord: "early", tip: "Âm /ɝː/ cần kéo dài hơn, cong nhẹ đầu lưỡi về sau.")
     }
 
     // Tutors (thanh toán ngoài Apple — dịch vụ người dạy người)
@@ -100,7 +103,7 @@ public struct MockRepository: AuthRepository, UserRepository, LearningRepository
     public func slots(tutorID: String, day: Date) async throws -> [(time: String, available: Bool)] {
         [("18:00", false), ("19:00", true), ("20:00", true), ("20:30", true), ("21:00", false), ("21:30", true)]
     }
-    public func createBookingPayment(tutorID: String, slot: String, method: LocalPaymentMethod) async throws -> URL {
+    public func createBookingPayment(tutorID: String, day: Date, time: String, method: LocalPaymentMethod) async throws -> URL {
         // Backend tạo đơn MoMo/ZaloPay/VNPay và trả về deeplink hoặc trang thanh toán
         URL(string: "https://tamngu.vn/pay/demo")!
     }

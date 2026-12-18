@@ -13,4 +13,10 @@ public enum DomainError: Error, Equatable {
     case offline
     case unauthorized
     case server(Int)
+    /// Máy chủ trả về lời nhắn cụ thể (tiếng Việt) — hiển thị nguyên văn
+    case message(String)
+    /// Dữ liệu trên máy chủ mới hơn (đồng bộ tiến độ)
+    case conflict
+    /// Tính năng cần tài khoản (AI, đặt lịch giáo viên…)
+    case signInRequired
 }

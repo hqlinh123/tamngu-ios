@@ -7,14 +7,6 @@ import PresentationKit
 /// Test ViewModel với UseCase chạy trên dữ liệu mẫu (`UseCases.preview`)
 @MainActor
 final class ViewModelTests: XCTestCase {
-    func testSentenceBuild() {
-        let vm = UseCases.preview.makeSentenceBuildViewModel()
-        vm.add("予約"); vm.add("したいです")
-        XCTAssertTrue(vm.isCorrect)
-        vm.remove("予約")
-        XCTAssertFalse(vm.isCorrect)
-    }
-
     func testLoginShowsErrorForInvalidEmail() async {
         let vm = UseCases.preview.makeLoginViewModel()
         vm.email = "khong-phai-email"

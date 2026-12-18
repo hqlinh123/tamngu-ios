@@ -18,9 +18,9 @@ public struct TutorBookingView: View {
                 }
             }
             HStack(spacing: 6) {
-                ForEach(viewModel.days.indices, id: \.self) { i in
+                ForEach(viewModel.dates.indices, id: \.self) { i in
                     Button { viewModel.day = i } label: {
-                        VStack(spacing: 2) { Text(viewModel.days[i].0).font(TNFont.ui(11, .semibold)); Text(viewModel.days[i].1).font(TNFont.ui(17, .bold)) }
+                        VStack(spacing: 2) { Text(viewModel.label(i).weekday).font(TNFont.ui(11, .semibold)); Text(viewModel.label(i).day).font(TNFont.ui(17, .bold)) }
                             .foregroundStyle(viewModel.day == i ? .white : TNColor.ink).frame(maxWidth: .infinity, minHeight: 62)
                             .background(viewModel.day == i ? TNColor.en : TNColor.surface, in: RoundedRectangle(cornerRadius: 14))
                             .overlay(RoundedRectangle(cornerRadius: 14).stroke(viewModel.day == i ? .clear : TNColor.lineStrong))
@@ -28,9 +28,12 @@ public struct TutorBookingView: View {
                     .buttonStyle(.plain)
                 }
             }
+            if viewModel.slots.isEmpty {
+                Text("Giáo viên chưa mở lịch ngày này. Chọn ngày khác nhé.").font(TNFont.ui(14)).foregroundStyle(TNColor.ink3)
+            }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(viewModel.slots, id: \.time) { s in
-                    Button { viewModel.slot = s.time } label: {
+                    Button { if s.available { viewModel.slot = s.time } } label: {
                         Text(s.time).font(TNFont.ui(14, viewModel.slot == s.time ? .bold : .regular)).strikethrough(!s.available)
                             .foregroundStyle(!s.available ? TNColor.disabled : (viewModel.slot == s.time ? .white : TNColor.ink))
                             .frame(maxWidth: .infinity, minHeight: 42)
@@ -40,6 +43,7 @@ public struct TutorBookingView: View {
                     .buttonStyle(.plain).disabled(!s.available)
                 }
             }
+            if let e = viewModel.errorMessage { Text(e).font(TNFont.ui(13)).foregroundStyle(TNColor.jaInk) }
             TNSectionTitle("Thanh toán")
             VStack(spacing: 8) {
                 ForEach(LocalPaymentMethod.allCases, id: \.self) { m in
@@ -59,7 +63,7 @@ public struct TutorBookingView: View {
             }
         } footer: {
             HStack {
-                Text("Thứ Năm \(viewModel.days[viewModel.day].1)/12 · \(viewModel.slot)").font(TNFont.ui(14)).foregroundStyle(TNColor.ink2)
+                Text(viewModel.summary).font(TNFont.ui(14)).foregroundStyle(TNColor.ink2)
                 Spacer()
                 Text("[GIÁ BUỔI HỌC]").font(TNFont.ui(18, .bold))
             }

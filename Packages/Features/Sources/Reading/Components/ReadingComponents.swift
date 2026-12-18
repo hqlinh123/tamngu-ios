@@ -1,25 +1,44 @@
 import SwiftUI
 import PresentationKit
 
+/// Thẻ tra từ khi chạm vào một mảnh câu trong bài đọc
 public struct WordPopover: View {
-    public let word: String; public let onClose: () -> Void; public let onSave: () -> Void
+    public let query: String
+    public let word: Word?
+    public let language: Language
+    public let saved: Bool
+    public let onSpeak: () -> Void
+    public let onClose: () -> Void
+    public let onSave: () -> Void
+
+    public init(query: String, word: Word?, language: Language, saved: Bool, onSpeak: @escaping () -> Void, onClose: @escaping () -> Void, onSave: @escaping () -> Void) {
+        self.query = query; self.word = word; self.language = language; self.saved = saved
+        self.onSpeak = onSpeak; self.onClose = onClose; self.onSave = onSave
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(word).font(TNFont.jp(24))
-                Text("いちば · ichiba").font(TNFont.ui(14)).foregroundStyle(TNColor.ink2)
+                Text(word?.surface(in: language) ?? query).font(TNFont.script(language.script, 24))
+                if let r = word?.reading(in: language) { Text(r).font(TNFont.ui(14)).foregroundStyle(TNColor.ink2) }
                 Spacer()
-                SpeakButton("Nghe ichiba", tint: TNColor.jaInk) {}
+                if word != nil { SpeakButton("Nghe phát âm", tint: language.tone.ink, action: onSpeak) }
+                TNCircleButton(.close, label: "Đóng", bordered: false, action: onClose)
             }
-            Text("chợ, khu chợ").font(TNFont.ui(15, .semibold))
-            (Text("Cùng nghĩa: ").foregroundStyle(TNColor.ink3) + Text("market").bold().foregroundStyle(TNColor.enInk)
-             + Text(" · ").foregroundStyle(TNColor.ink3) + Text("市场 shìchǎng").bold().foregroundStyle(TNColor.zhInk))
-                .font(TNFont.ui(13))
-            HStack(spacing: 8) {
-                Button(action: onSave) { TNIconLabel("Lưu vào sổ", icon: .plus) }.buttonStyle(.tnAccent(TNColor.ja, height: 40))
-                Button("Xem Hán tự", action: onClose).buttonStyle(TNPrimaryButtonStyle(background: TNColor.background, foreground: TNColor.ink, height: 40))
+            if let word {
+                Text(word.vietnamese).font(TNFont.ui(15, .semibold))
+                let others = Language.allCases.filter { $0 != language }
+                (Text("Cùng nghĩa: ").foregroundStyle(TNColor.ink3)
+                 + Text(word.surface(in: others[0])).bold().foregroundStyle(others[0].tone.ink)
+                 + Text(" · ").foregroundStyle(TNColor.ink3)
+                 + Text(word.surface(in: others[1])).bold().foregroundStyle(others[1].tone.ink))
+                    .font(TNFont.ui(13))
+                Button(action: onSave) { TNIconLabel(saved ? "Đã lưu vào sổ" : "Lưu vào sổ", icon: saved ? .check : .plus) }
+                    .buttonStyle(.tnAccent(language.tone.ink, height: 40)).disabled(saved)
+                    .font(TNFont.ui(13, .semibold))
+            } else {
+                Text("Từ này chưa có trong từ điển của Tam Ngữ.").font(TNFont.ui(14)).foregroundStyle(TNColor.ink3)
             }
-            .font(TNFont.ui(13, .semibold))
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .background(TNColor.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))

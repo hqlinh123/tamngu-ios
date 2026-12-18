@@ -39,8 +39,10 @@ public struct CourseContent: Codable, Hashable, Sendable {
     public var entries: [VocabularyEntry]
     public var units: [CourseUnit]
     public var articles: [Article]
-    public init(version: Int, entries: [VocabularyEntry], units: [CourseUnit], articles: [Article]) {
-        self.version = version; self.entries = entries; self.units = units; self.articles = articles
+    /// Cặp bẫy Nhật – Trung (chữ giống, nghĩa khác) cho trò "Cặp bẫy". Bản nội dung cũ không có thì nil.
+    public var traps: [TrapPair]?
+    public init(version: Int, entries: [VocabularyEntry], units: [CourseUnit], articles: [Article], traps: [TrapPair]? = nil) {
+        self.version = version; self.entries = entries; self.units = units; self.articles = articles; self.traps = traps
     }
 
     public func entry(_ id: String) -> VocabularyEntry? { entries.first { $0.id == id } }
@@ -100,4 +102,17 @@ public struct LessonSession: Hashable, Sendable {
     public var exercises: [Exercise]
     public var words: [Word]
     public init(lesson: Lesson, exercises: [Exercise], words: [Word]) { self.lesson = lesson; self.exercises = exercises; self.words = words }
+}
+
+/// Chữ Hán viết gần giống nhau ở tiếng Nhật và tiếng Trung nhưng nghĩa khác hẳn
+public struct TrapPair: Codable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public var japanese: String; public var japaneseReading: String; public var japaneseMeaning: String
+    public var chinese: String; public var chineseReading: String; public var chineseMeaning: String
+    public var tip: String?
+    public init(id: String, japanese: String, japaneseReading: String, japaneseMeaning: String,
+                chinese: String, chineseReading: String, chineseMeaning: String, tip: String? = nil) {
+        self.id = id; self.japanese = japanese; self.japaneseReading = japaneseReading; self.japaneseMeaning = japaneseMeaning
+        self.chinese = chinese; self.chineseReading = chineseReading; self.chineseMeaning = chineseMeaning; self.tip = tip
+    }
 }

@@ -46,9 +46,9 @@ public struct GetTutorSlotsUseCase: Sendable {
 public struct BookTutorSessionUseCase: Sendable {
     public let tutors: TutorRepository
     /// Trả về URL mở app ví / trang thanh toán
-    public func execute(tutorID: String, slot: TimeSlot, method: LocalPaymentMethod) async throws -> URL {
+    public func execute(tutorID: String, day: Date, slot: TimeSlot, method: LocalPaymentMethod) async throws -> URL {
         guard slot.available else { throw DomainError.notFound }
-        return try await tutors.createBookingPayment(tutorID: tutorID, slot: slot.time, method: method)
+        return try await tutors.createBookingPayment(tutorID: tutorID, day: day, time: slot.time, method: method)
     }
     public init(tutors: TutorRepository) { self.tutors = tutors }
 }

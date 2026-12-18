@@ -66,13 +66,14 @@ public struct UseCases: Sendable {
     public var getArticles: GetArticlesUseCase { .init(content: content) }
     public var getArticle: GetArticleUseCase { .init(content: content) }
     public var getGames: GetGamesUseCase { .init(content: content) }
+    public var getGameWords: GetGameWordsUseCase { .init(content: content) }
     public var getDailyGames: GetDailyGamesUseCase { .init(content: content) }
 
     // AI
     public var checkAIQuota: CheckAIQuotaUseCase { .init(ai: ai, purchases: purchases) }
     public var sendRoleplayMessage: SendRoleplayMessageUseCase { .init(ai: ai, quota: checkAIQuota) }
     public var askAITutor: AskAITutorUseCase { .init(ai: ai, quota: checkAIQuota) }
-    public var scorePronunciation: ScorePronunciationUseCase { .init(ai: ai) }
+    public var scorePronunciation: ScorePronunciationUseCase { .init() }
 
     // Thanh toán
     public var getPremiumPlans: GetPremiumPlansUseCase { .init(purchases: purchases) }

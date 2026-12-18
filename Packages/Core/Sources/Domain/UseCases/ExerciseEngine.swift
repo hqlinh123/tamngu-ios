@@ -112,6 +112,41 @@ public enum ExerciseGenerator {
     }
 }
 
+extension ExerciseGenerator {
+    /// Phiên luyện một dạng bài (sắp câu, điền từ, chính tả, nói) từ các từ có câu ví dụ
+    public static func practice(kind: Exercise.Kind, language: Language, entries: [VocabularyEntry], pool: [VocabularyEntry],
+                                seed: String, count: Int = 6) -> [Exercise] {
+        var rng = SeededGenerator(string: seed)
+        var items: [Exercise] = []
+        for (i, entry) in entries.shuffled(using: &rng).enumerated() {
+            guard items.count < count, let s = entry.sentences[language] else { continue }
+            let w = entry.word, surface = w.surface(in: language)
+            let id = "\(seed).\(i)"
+            switch kind {
+            case .sentenceBuild where !s.tokens.isEmpty:
+                let extra = pool.filter { $0.id != entry.id }.compactMap { $0.sentences[language]?.tokens.randomElement(using: &rng) }
+                    .filter { !s.tokens.contains($0) }.prefix(2)
+                items.append(Exercise(id: id, kind: .sentenceBuild, language: language, wordID: w.id, prompt: s.vietnamese,
+                                      options: (s.tokens + extra).shuffled(using: &rng), answer: s.tokens.joined(separator: Exercise.tokenSeparator)))
+            case .fillBlank where s.text.contains(surface):
+                let wrong = pool.filter { $0.id != entry.id }.map { $0.word.surface(in: language) }.filter { $0 != surface }
+                var opts: [String] = []
+                for o in wrong.shuffled(using: &rng) where !opts.contains(o) { opts.append(o); if opts.count == 3 { break } }
+                items.append(Exercise(id: id, kind: .fillBlank, language: language, wordID: w.id,
+                                      prompt: s.text.replacingOccurrences(of: surface, with: "＿＿"), hint: s.vietnamese,
+                                      options: (opts + [surface]).shuffled(using: &rng), answer: surface))
+            case .dictation:
+                items.append(Exercise(id: id, kind: .dictation, language: language, wordID: w.id, prompt: s.text, hint: s.vietnamese, answer: s.text))
+            case .speaking:
+                items.append(Exercise(id: id, kind: .speaking, language: language, wordID: w.id, prompt: s.text, promptReading: s.reading,
+                                      hint: s.vietnamese, answer: s.text))
+            default: continue
+            }
+        }
+        return items
+    }
+}
+
 // MARK: - Chấm bài
 
 public enum ExerciseGrader {

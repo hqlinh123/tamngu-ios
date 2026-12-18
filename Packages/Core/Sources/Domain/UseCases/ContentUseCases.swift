@@ -23,3 +23,10 @@ public struct GetDailyGamesUseCase: Sendable {
     public func execute() async throws -> [DailyGame] { try await content.dailyGames() }
     public init(content: ContentRepository) { self.content = content }
 }
+
+public struct GetGameWordsUseCase: Sendable {
+    public let content: ContentRepository
+    public func execute(count: Int) async throws -> [Word] { try await content.gameWords(count: count) }
+    public func traps() async throws -> [TrapPair] { try await content.trapPairs() }
+    public init(content: ContentRepository) { self.content = content }
+}

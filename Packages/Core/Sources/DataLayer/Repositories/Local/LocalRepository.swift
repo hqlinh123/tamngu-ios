@@ -73,6 +73,7 @@ extension LocalRepository: LearningRepository {
     }
 
     public func session(lessonID: String) async throws -> LessonSession {
+        if lessonID.hasPrefix("practice.") { return try await practiceSession(lessonID) }
         let c = try await content.content()
         let ref = try lessonRef(lessonID, in: c)
         let progress = await store.load()
@@ -86,6 +87,26 @@ extension LocalRepository: LearningRepository {
         return LessonSession(lesson: lesson, exercises: exercises, words: entries.map { word($0, progress) })
     }
 
+    /// Phiên luyện tập: id dạng "practice.<en|ja|zh|auto>.<dạng bài>" — ưu tiên từ đã học, chưa học gì thì lấy từ đầu khoá
+    func practiceSession(_ id: String) async throws -> LessonSession {
+        let parts = id.split(separator: ".").map(String.init)
+        guard parts.count == 3, let kind = Exercise.Kind(rawValue: parts[2]) else { throw DomainError.notFound }
+        let c = try await content.content(); let p = await store.load()
+        let language = Language(rawValue: parts[1]) ?? p.languages.first ?? .english
+        let learned = c.entries.filter { p.cards[$0.id] != nil }
+        let starter = c.units.prefix(2).flatMap { $0.lessons.flatMap { $0 } }.compactMap { c.entry($0) }
+        let source = learned.count >= 4 ? learned : (learned + starter.filter { e in !learned.contains { $0.id == e.id } })
+        let seed = "\(id).\(DayKey.key(for: now(), calendar: calendar)).\(p.totalXP)"
+        var exercises = ExerciseGenerator.practice(kind: kind, language: language, entries: source, pool: c.entries, seed: seed)
+        if exercises.isEmpty { exercises = ExerciseGenerator.practice(kind: kind, language: language, entries: c.entries, pool: c.entries, seed: seed) }
+        guard !exercises.isEmpty else { throw DomainError.notFound }
+        let titles: [Exercise.Kind: String] = [.sentenceBuild: "Sắp xếp câu", .fillBlank: "Điền từ", .dictation: "Nghe chép chính tả", .speaking: "Luyện nói"]
+        let lesson = Lesson(id: id, unit: 0, unitTitle: "Luyện tập", title: titles[kind] ?? "Luyện tập", index: 1, total: 1,
+                            minutes: max(2, exercises.count), language: language, state: .current)
+        let ids = Set(exercises.map(\.wordID))
+        return LessonSession(lesson: lesson, exercises: exercises, words: c.entries.filter { ids.contains($0.id) }.map { word($0, p) })
+    }
+
     public func complete(session: LessonSession, correct: Int, minutes: Int) async throws -> LessonResult {
         let total = session.exercises.count
         let accuracy = total == 0 ? 0 : Double(correct) / Double(total)
@@ -94,9 +115,12 @@ extension LocalRepository: LearningRepository {
         let wordIDs = session.words.map(\.id)
         let lessonID = session.lesson.id
         await events.track(.lessonComplete, lessonID: lessonID, props: ["correct": String(correct), "total": String(total), "minutes": String(minutes)])
+        let isPractice = lessonID.hasPrefix("practice.")
         return try await store.update { p in
-            p.completedLessons.insert(lessonID)
-            p.lessonAccuracy[lessonID] = max(p.lessonAccuracy[lessonID] ?? 0, accuracy)
+            if !isPractice {
+                p.completedLessons.insert(lessonID)
+                p.lessonAccuracy[lessonID] = max(p.lessonAccuracy[lessonID] ?? 0, accuracy)
+            }
             p.record(minutes: minutes, xp: xp, lessons: 1, at: date, calendar: cal)
             var newWords = 0
             for id in wordIDs where p.cards[id] == nil {
@@ -226,10 +250,10 @@ extension LocalRepository: UserRepository {
         let since = calendar.dateComponents([.month, .year], from: p.createdAt)
         let unlocked = Self.badges(for: p, at: date, calendar: calendar).filter(\.unlocked).count
         return UserProfile(name: p.name, email: p.email, since: String(format: "%02d/%d", since.month ?? 1, since.year ?? 2026),
-                           isPremium: p.isPremium, premiumUntil: nil, streakDays: p.streak(at: date, calendar: calendar),
+                           isPremium: p.isPremium && (p.premiumUntil.map { $0 > date } ?? true), premiumUntil: p.premiumUntil, streakDays: p.streak(at: date, calendar: calendar),
                            masteredWords: p.masteredCount, badges: unlocked, dailyGoalMinutes: p.dailyGoalMinutes,
                            todayMinutes: p.minutes(on: date, calendar: calendar), languages: p.languages,
-                           referralCode: Self.referralCode(for: p))
+                           referralCode: p.referralCode ?? Self.referralCode(for: p))
     }
 
     public func languageProgress() async throws -> [LanguageProgress] {
@@ -304,6 +328,25 @@ extension LocalRepository: ContentRepository {
     }
 
     public func games() async throws -> [GameInfo] { GameCatalog.all }
+
+    public func gameWords(count: Int) async throws -> [Word] {
+        let c = try await content.content(); let p = await store.load()
+        var rng = SystemRandomNumberGenerator()
+        let usable = c.entries.filter { !$0.word.english.isEmpty && !$0.word.japanese.isEmpty && !$0.word.chinese.isEmpty }
+        let seen = usable.filter { p.cards[$0.id] != nil }.shuffled(using: &rng)
+        let fresh = usable.filter { p.cards[$0.id] == nil }.shuffled(using: &rng)
+        // Người mới: lấy từ các bài đầu khoá trước
+        let firstUnits = Set(c.units.prefix(2).flatMap { $0.lessons.flatMap { $0 } })
+        let ordered = seen + fresh.filter { firstUnits.contains($0.id) } + fresh.filter { !firstUnits.contains($0.id) }
+        // Không lấy hai từ trùng nghĩa trong cùng một ván
+        var picked: [VocabularyEntry] = []
+        for e in ordered where !picked.contains(where: { $0.word.vietnamese == e.word.vietnamese }) {
+            picked.append(e); if picked.count == count { break }
+        }
+        return picked.map { word($0, p) }
+    }
+
+    public func trapPairs() async throws -> [TrapPair] { try await content.content().traps ?? [] }
 
     /// Trò chơi hằng ngày: sinh từ các từ người học đã gặp (hoặc từ đầu khoá học nếu mới bắt đầu)
     public func dailyGames() async throws -> [DailyGame] {

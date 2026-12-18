@@ -3,7 +3,7 @@ import Domain
 import Security
 
 /// Lưu access token trong Keychain (không lưu trong UserDefaults).
-public final class TokenStore: @unchecked Sendable {
+public final class TokenStore: TokenStorage, @unchecked Sendable {
     public static let shared = TokenStore()
     private let service = "vn.tamngu.auth"
     private let account = "accessToken"

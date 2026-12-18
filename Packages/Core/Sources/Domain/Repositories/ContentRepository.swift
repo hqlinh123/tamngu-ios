@@ -6,4 +6,7 @@ public protocol ContentRepository: Sendable {
     func article(id: String) async throws -> Article
     func games() async throws -> [GameInfo]
     func dailyGames() async throws -> [DailyGame]
+    /// Từ cho trò chơi: ưu tiên từ người học đã gặp, đủ cả 3 ngôn ngữ
+    func gameWords(count: Int) async throws -> [Word]
+    func trapPairs() async throws -> [TrapPair]
 }

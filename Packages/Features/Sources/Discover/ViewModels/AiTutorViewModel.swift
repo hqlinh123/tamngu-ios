@@ -9,6 +9,7 @@ public final class AiTutorViewModel {
     public var input = ""
     public private(set) var messages: [ChatMessage] = []
     public private(set) var sending = false
+    public private(set) var errorMessage: String?
 
     private let askTutor: AskAITutorUseCase
     public init(askTutor: AskAITutorUseCase) { self.askTutor = askTutor }
@@ -16,7 +17,7 @@ public final class AiTutorViewModel {
     public func ask(imageData: Data? = nil) async -> AIChatResult {
         let question = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty || imageData != nil, !sending else { return .ignored }
-        sending = true; defer { sending = false }
+        sending = true; errorMessage = nil; defer { sending = false }
         do {
             let answer = try await askTutor.execute(question: question, imageData: imageData)
             messages += [ChatMessage(role: .user, text: question), answer]
@@ -25,6 +26,7 @@ public final class AiTutorViewModel {
         } catch DomainError.aiLimitReached {
             return .limitReached
         } catch {
+            errorMessage = ErrorMessage.from(error)
             return .failed
         }
     }

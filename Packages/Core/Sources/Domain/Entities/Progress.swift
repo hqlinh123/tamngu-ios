@@ -74,6 +74,9 @@ public struct LearnerProgress: Codable, Hashable, Sendable {
     public var cards: [String: CardState]
     public var savedWords: [String]
     public var isPremium: Bool
+    /// Thông tin tài khoản lấy từ máy chủ (nil khi chưa đăng nhập)
+    public var premiumUntil: Date?
+    public var referralCode: String?
 
     public init(name: String = "Bạn", email: String = "", createdAt: Date = .now, dailyGoalMinutes: Int = 20,
                 languages: [Language] = [.english], totalXP: Int = 0, activity: [String: DayActivity] = [:],
@@ -136,4 +139,30 @@ extension LearnerProgress {
     }
 
     public var masteredCount: Int { cards.values.filter { $0.mastery == .mastered }.count }
+
+    /// Gộp tiến độ của hai thiết bị mà không mất dữ liệu nào:
+    /// mỗi ngày lấy số lớn hơn, bài đã học là hợp của hai bên, thẻ ôn lấy bản đã ôn nhiều hơn.
+    /// Thông tin tài khoản (tên, email, mục tiêu…) lấy theo `self` — bản đang dùng trên máy.
+    public func merged(with other: LearnerProgress) -> LearnerProgress {
+        var r = self
+        r.createdAt = min(createdAt, other.createdAt)
+        for (key, day) in other.activity {
+            let mine = activity[key] ?? DayActivity()
+            r.activity[key] = DayActivity(minutes: max(mine.minutes, day.minutes), xp: max(mine.xp, day.xp), lessons: max(mine.lessons, day.lessons))
+        }
+        // XP ngoài nhật ký ngày (nếu có) được giữ theo bên lớn hơn
+        let dayXP = r.activity.values.reduce(0) { $0 + $1.xp }
+        let extra = max(totalXP - activity.values.reduce(0) { $0 + $1.xp }, other.totalXP - other.activity.values.reduce(0) { $0 + $1.xp }, 0)
+        r.totalXP = dayXP + extra
+        r.completedLessons.formUnion(other.completedLessons)
+        for (id, acc) in other.lessonAccuracy { r.lessonAccuracy[id] = max(acc, lessonAccuracy[id] ?? 0) }
+        for (id, card) in other.cards {
+            guard let mine = cards[id] else { r.cards[id] = card; continue }
+            let otherAhead = (card.reps + card.lapses, card.due) > (mine.reps + mine.lapses, mine.due)
+            if otherAhead { r.cards[id] = card }
+        }
+        for id in other.savedWords where !r.savedWords.contains(id) { r.savedWords.append(id) }
+        for lang in other.languages where !r.languages.contains(lang) { r.languages.append(lang) }
+        return r
+    }
 }

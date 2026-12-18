@@ -27,6 +27,9 @@ public enum ErrorMessage {
         case DomainError.offline: return "Không có kết nối mạng."
         case DomainError.unauthorized: return "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."
         case DomainError.server: return "Máy chủ đang bận, vui lòng thử lại sau."
+        case DomainError.message(let text): return text
+        case DomainError.conflict: return "Dữ liệu vừa thay đổi ở thiết bị khác, vui lòng thử lại."
+        case DomainError.signInRequired: return "Bạn cần đăng nhập tài khoản Tam Ngữ để dùng tính năng này."
         default: return "Có lỗi, vui lòng thử lại."
         }
     }

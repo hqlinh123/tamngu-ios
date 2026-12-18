@@ -143,16 +143,41 @@ npm run dev
 - **Thống kê**: người học mỗi ngày, tỷ lệ giữ chân D1–D30, phễu chuyển đổi, bài hay bị bỏ dở, doanh thu.
 - **Cài đặt**: cấu hình app (lượt AI miễn phí, phiên bản tối thiểu, thông báo bảo trì…), tài khoản quản trị 3 vai trò (Chủ sở hữu / Biên tập / Chỉ xem), nhật ký thao tác.
 
-### App iOS nhận nội dung từ CMS thế nào
+### App iOS lấy dữ liệu từ backend thế nào
 
-- Mỗi lần mở app, `RemoteContentSource` hỏi `GET /v1/content/latest?since=<phiên bản đang có>`. Có bản mới thì kiểm tra hợp lệ, lưu xuống máy và dùng từ lần đọc sau; mất mạng thì học bằng bản đã tải hoặc bản đóng gói trong app.
-- `RemoteEventReporter` ghi sự kiện (mở app, bắt đầu/hoàn thành bài) vào hàng đợi trên máy và gửi theo lô lên `POST /v1/events` — chỉ kèm mã thiết bị ngẫu nhiên. Trang Thống kê tính từ dữ liệu này.
-- Khi phát triển, trỏ app về backend trên máy: **Edit Scheme ▸ Run ▸ Arguments ▸ Environment Variables** thêm `TN_API_URL = http://localhost:4000/v1` (chỉ có hiệu lực ở bản Debug).
-- Đăng nhập tài khoản người học, AI, giáo viên 1-1 và đồng bộ tiến độ qua máy chủ thuộc giai đoạn 2–3; hiện các phần này vẫn dùng dữ liệu mẫu (`MockRepository`).
+App không còn dùng dữ liệu mẫu: mọi thứ đến từ nội dung trang quản trị xuất bản hoặc từ API.
+
+| Phần | Nguồn |
+|---|---|
+| Từ vựng, bài học, bài đọc, cặp bẫy Nhật–Trung | `GET /v1/content/latest` — bản trang quản trị xuất bản, lưu xuống máy để học offline; `course.json` trong app chỉ là bản dự phòng khi chưa tải được lần nào |
+| Bài tập, trò chơi, luyện viết, bản đồ Hán tự, kiểm tra trình độ, thanh điệu | sinh ngay trên máy từ nội dung ở trên |
+| Đăng ký, đăng nhập, quên mật khẩu (mã 6 số qua email) | `POST /v1/auth/*` — token lưu Keychain |
+| Tiến độ học | lưu trên máy, tự đồng bộ `GET/PUT /v1/me/progress` (có số phiên bản; hai máy cùng gửi thì gộp, không mất bài nào) |
+| Bảng xếp hạng tuần | `GET /v1/leaderboard` |
+| Gia sư AI, AI đóng vai | `POST /v1/ai/*` — máy chủ gọi Claude API, giữ hạn mức lượt miễn phí (đặt trong Cài đặt của CMS) |
+| Giáo viên 1-1 | `GET /v1/tutors`, giờ trống theo lịch rảnh trong CMS, `POST /v1/bookings` → MoMo / ZaloPay / VNPay |
+| Premium | StoreKit 2; giao dịch gửi `POST /v1/me/purchases/apple`, máy chủ xác minh chữ ký Apple rồi gắn Premium vào tài khoản |
+| Lịch sử giao dịch | `GET /v1/me/payments` |
+| Thống kê cho CMS | `POST /v1/events` (mã thiết bị ngẫu nhiên) |
+| Tra chữ viết tay | Vision của Apple, nhận dạng ngay trên máy |
+
+Khi phát triển, trỏ app về backend trên máy: **Edit Scheme ▸ Run ▸ Arguments ▸ Environment Variables** thêm `TN_API_URL = http://localhost:4000/v1` (chỉ có hiệu lực ở bản Debug).
+
+### Biến môi trường backend cho các dịch vụ ngoài
+
+| Biến | Dùng cho |
+|---|---|
+| `MAIL_WEBHOOK_URL`, `MAIL_WEBHOOK_TOKEN` | gửi mã đặt lại mật khẩu (POST `{to, subject, text}` tới dịch vụ gửi mail của bạn). Không đặt thì chỉ ghi log |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | gia sư AI / AI đóng vai |
+| `VNPAY_TMN_CODE`, `VNPAY_SECRET`, `VNPAY_URL` | VNPay (QR + thẻ). IPN: `GET {PUBLIC_BASE_URL}/v1/payments/vnpay/ipn` |
+| `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY`, `MOMO_ENDPOINT` | MoMo. IPN: `POST /v1/payments/momo/ipn` |
+| `ZALOPAY_APP_ID`, `ZALOPAY_KEY1`, `ZALOPAY_KEY2`, `ZALOPAY_ENDPOINT` | ZaloPay. Callback: `POST /v1/payments/zalopay/callback` |
+| `PAYMENT_SANDBOX=1` | chế độ thử: đặt lịch xong coi như đã thanh toán, không gọi cổng nào (tự tắt khi `NODE_ENV=production`) |
+| `APPLE_ROOT_CA_PATH`, `APPLE_BUNDLE_ID`, `APPLE_ALLOW_SANDBOX` | xác minh giao dịch App Store. Tải chứng chỉ gốc **Apple Root CA - G3** ở apple.com/certificateauthority |
 
 ### Kiểm thử tự động
 
-Workflow **Backend & Admin CI** (`.github/workflows/web.yml`) chạy trên PostgreSQL thật: kiểm tra migration khớp schema, type-check, build, 27 test e2e cho backend; type-check, test và build cho trang quản trị. Đổi `schema.prisma` thì tạo migration mới bằng `npx prisma migrate dev --name <tên>`.
+Workflow **Backend & Admin CI** (`.github/workflows/web.yml`) chạy trên PostgreSQL thật: kiểm tra migration khớp schema, type-check, build, 54 test e2e cho backend (gồm đăng ký/đăng nhập, đồng bộ tiến độ, đặt lịch, chữ ký VNPay/MoMo/ZaloPay, xác minh App Store bằng chuỗi chứng chỉ thử, hạn mức AI); type-check, test và build cho trang quản trị. Đổi `schema.prisma` thì tạo migration mới bằng `npx prisma migrate dev --name <tên>`.
 
 ## Thanh toán (chỉ phát hành tại Việt Nam)
 

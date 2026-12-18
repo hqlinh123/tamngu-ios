@@ -65,7 +65,7 @@ export class AppleService {
       if (e instanceof ServiceUnavailableException) throw e;
       throw new BadRequestException(`Giao dịch không hợp lệ: ${(e as Error).message}`);
     }
-    const bundleId = process.env.APPLE_BUNDLE_ID ?? 'vn.tamngu.app';
+    const bundleId = process.env.APPLE_BUNDLE_ID ?? 'vn.tamngu.TamNgu';
     if (tx.bundleId !== bundleId) throw new BadRequestException('Giao dịch không thuộc ứng dụng này');
     if (tx.environment !== 'Production' && process.env.APPLE_ALLOW_SANDBOX !== '1') throw new BadRequestException('Giao dịch thử nghiệm không được chấp nhận');
     const products = (await this.settings.all()).premiumProducts as string[];

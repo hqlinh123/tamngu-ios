@@ -212,7 +212,7 @@ describe('API cho app (người học)', () => {
   describe('Mua Premium qua App Store', () => {
     let chain: ReturnType<typeof makeChain>, fake: ReturnType<typeof makeChain>;
     const tx = (over: object = {}) => ({
-      transactionId: '2000000001', originalTransactionId: '2000000001', bundleId: 'vn.tamngu.app', productId: 'vn.tamngu.premium.yearly',
+      transactionId: '2000000001', originalTransactionId: '2000000001', bundleId: 'vn.tamngu.TamNgu', productId: 'vn.tamngu.premium.yearly',
       purchaseDate: Date.now(), expiresDate: Date.now() + 365 * 86400_000, type: 'Auto-Renewable Subscription', environment: 'Production',
       price: 899000000, currency: 'VND', ...over,
     });

@@ -6,10 +6,14 @@ public actor FileProgressStore: ProgressStore {
     private let url: URL
     private var cache: LearnerProgress?
 
+    /// Thư mục dữ liệu của app: Application Support/TamNgu
+    public static var defaultDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appending(path: "TamNgu", directoryHint: .isDirectory)
+    }
+
     public init(url: URL? = nil) {
-        if let url { self.url = url; return }
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        self.url = base.appending(path: "TamNgu", directoryHint: .isDirectory).appending(path: "progress.json")
+        self.url = url ?? Self.defaultDirectory.appending(path: "progress.json")
     }
 
     public func load() async -> LearnerProgress {

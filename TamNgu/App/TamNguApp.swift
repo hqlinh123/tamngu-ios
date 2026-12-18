@@ -4,6 +4,7 @@ import PresentationKit
 @main
 struct TamNguApp: App {
     @State private var router = Router()
+    @Environment(\.scenePhase) private var scenePhase
     private let container = AppContainer()
 
     var body: some Scene {
@@ -14,6 +15,13 @@ struct TamNguApp: App {
                 .tint(TNColor.en)
                 .onAppear(perform: start)
                 .onOpenURL { url in DeepLink.handle(url, router: router) }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active: container.appDidOpen()
+            case .background: container.appDidEnterBackground()
+            default: break
+            }
         }
     }
 

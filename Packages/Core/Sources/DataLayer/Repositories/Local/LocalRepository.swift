@@ -6,12 +6,13 @@ import Domain
 public struct LocalRepository: Sendable {
     public let content: ContentSource
     public let store: ProgressStore
+    public let events: EventReporter
     let now: @Sendable () -> Date
     let calendar: Calendar
 
-    public init(content: ContentSource, store: ProgressStore,
+    public init(content: ContentSource, store: ProgressStore, events: EventReporter = NoopEventReporter(),
                 now: @escaping @Sendable () -> Date = { .now }, calendar: Calendar = .current) {
-        self.content = content; self.store = store; self.now = now; self.calendar = calendar
+        self.content = content; self.store = store; self.events = events; self.now = now; self.calendar = calendar
     }
 
     // MARK: Tiện ích nội bộ
@@ -81,6 +82,7 @@ extension LocalRepository: LearningRepository {
             ?? Lesson(id: lessonID, unit: ref.unitIndex + 1, unitTitle: ref.unit.title, title: "", index: ref.index,
                       total: ref.unit.lessons.count, minutes: 5, language: ref.language, state: .current)
         let exercises = ExerciseGenerator.make(lessonID: lessonID, language: ref.language, lessonWords: entries, pool: c.entries)
+        await events.track(.lessonStart, lessonID: lessonID)
         return LessonSession(lesson: lesson, exercises: exercises, words: entries.map { word($0, progress) })
     }
 
@@ -91,6 +93,7 @@ extension LocalRepository: LearningRepository {
         let date = now(), cal = calendar
         let wordIDs = session.words.map(\.id)
         let lessonID = session.lesson.id
+        await events.track(.lessonComplete, lessonID: lessonID, props: ["correct": String(correct), "total": String(total), "minutes": String(minutes)])
         return try await store.update { p in
             p.completedLessons.insert(lessonID)
             p.lessonAccuracy[lessonID] = max(p.lessonAccuracy[lessonID] ?? 0, accuracy)

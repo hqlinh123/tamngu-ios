@@ -1,0 +1,26 @@
+import SwiftUI
+import PresentationKit
+
+@main
+struct TamNguApp: App {
+    @State private var router = Router()
+    private let container = AppContainer()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(router)
+                .environment(container)
+                .tint(TNColor.en)
+                .onAppear(perform: start)
+                .onOpenURL { url in DeepLink.handle(url, router: router) }
+        }
+    }
+
+    /// Lần đầu mở app → luồng bắt đầu; đã onboard → vào thẳng app chính
+    private func start() {
+        let preferences = container.preferences
+        router.onEnterApp = { preferences.setOnboarded(true) }
+        if !preferences.hasOnboarded { router.authFlow = [] }
+    }
+}

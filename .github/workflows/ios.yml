@@ -1,0 +1,62 @@
+name: iOS CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chọn Xcode mới nhất
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Chọn iPhone Simulator
+        id: sim
+        run: echo "udid=$(./scripts/ci-destination.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Test package Core (Domain, DataLayer, MockData)
+        working-directory: Packages/Core
+        run: |
+          set -o pipefail
+          xcodebuild test -scheme Core-Package \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -skipPackagePluginValidation 2>&1 | tee ../../core-test.log | grep -E "error:|warning: .*public|Test Suite|Executed|passed|failed|\*\* " || true
+          test ${PIPESTATUS[0]} -eq 0
+
+      - name: Test package Features (ViewModel)
+        working-directory: Packages/Features
+        run: |
+          set -o pipefail
+          xcodebuild test -scheme Features-Package \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -skipPackagePluginValidation 2>&1 | tee ../../features-test.log | grep -E "error:|Test Suite|Executed|passed|failed|\*\* " || true
+          test ${PIPESTATUS[0]} -eq 0
+
+      - name: Build app TamNgu
+        run: |
+          set -o pipefail
+          xcodebuild build -project TamNgu.xcodeproj -scheme TamNgu \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee app-build.log | grep -E "error:|\*\* " || true
+          test ${PIPESTATUS[0]} -eq 0
+
+      - name: Lưu log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-logs
+          path: "*.log"
+          retention-days: 7

@@ -70,6 +70,7 @@ public struct AccountUserRepository: UserRepository {
     public func languageProgress() async throws -> [LanguageProgress] { try await local.languageProgress() }
     public func weeklyMinutes() async throws -> [Int] { try await local.weeklyMinutes() }
     public func badges() async throws -> [Badge] { try await local.badges() }
+    public func yearSummary() async throws -> YearSummary { try await local.yearSummary() }
     public func leaderboard() async throws -> [LeaderboardEntry] {
         guard api.isSignedIn else { return try await local.leaderboard() }
         do {

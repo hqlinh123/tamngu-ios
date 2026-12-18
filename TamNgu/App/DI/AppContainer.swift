@@ -50,7 +50,8 @@ final class AppContainer {
                                                onVerified: { try await verifier.submit(signedTransaction: $0) }),
             reminders: LocalReminderScheduler(),
             speech: SystemSpeechService(),
-            recognizer: SystemSpeechRecognizer()
+            recognizer: SystemSpeechRecognizer(),
+            handwriting: VisionHandwritingRecognizer()
         )
     }
 

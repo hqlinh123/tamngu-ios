@@ -132,6 +132,27 @@ extension LocalRepository: LearningRepository {
         }
     }
 
+    public func placementQuestions(language: Language) async throws -> [PlacementLevel] {
+        let c = try await content.content()
+        return c.units.map { unit in
+            let words = unit.lessons.flatMap { $0 }.compactMap { c.entry($0) }
+            let qs = ExerciseGenerator.make(lessonID: "placement.\(language.rawValue).\(unit.id)", language: language, lessonWords: words, pool: c.entries)
+                .filter { [.chooseMeaning, .chooseWord, .fillBlank].contains($0.kind) }
+            return PlacementLevel(unitID: unit.id, title: unit.title, questions: qs)
+        }.filter { !$0.questions.isEmpty }
+    }
+
+    public func applyPlacement(language: Language, unitIndex: Int) async throws {
+        let c = try await content.content()
+        let skipped = c.units.prefix(max(0, unitIndex)).flatMap { unit in
+            unit.lessons.indices.map { CourseContent.lessonID(language: language, unit: unit, index: $0 + 1) }
+        }
+        try await store.update { p in
+            p.completedLessons.formUnion(skipped)
+            if !p.languages.contains(language) { p.languages.insert(language, at: 0) }
+        }
+    }
+
     /// Giữ cho API cũ: hoàn thành bài với độ chính xác cho sẵn
     public func complete(lessonID: String, accuracy: Double) async throws -> LessonResult {
         let s = try await session(lessonID: lessonID)
@@ -273,6 +294,27 @@ extension LocalRepository: UserRepository {
         Self.badges(for: await store.load(), at: now(), calendar: calendar)
     }
 
+    public func yearSummary() async throws -> YearSummary {
+        let p = await store.load(); let c = try await content.content(); let date = now()
+        let year = calendar.component(.year, from: date)
+        let prefix = String(format: "%04d-", year)
+        let days = p.activity.filter { $0.key.hasPrefix(prefix) && $0.value.minutes > 0 }
+        // Chuỗi dài nhất trong năm
+        let keys = Set(days.keys)
+        var longest = 0
+        for k in keys {
+            guard let d = DayKey.date(k, calendar: calendar),
+                  let prev = calendar.date(byAdding: .day, value: -1, to: d), !keys.contains(DayKey.key(for: prev, calendar: calendar)) else { continue }
+            var run = 0, cur = d
+            while keys.contains(DayKey.key(for: cur, calendar: calendar)) { run += 1; cur = calendar.date(byAdding: .day, value: 1, to: cur) ?? cur }
+            longest = max(longest, run)
+        }
+        let top = p.cards.max { ($0.value.reps + $0.value.lapses) < ($1.value.reps + $1.value.lapses) }.flatMap { c.entry($0.key) }
+        return YearSummary(year: year, name: p.name, wordsLearned: p.cards.count, minutes: days.values.reduce(0) { $0 + $1.minutes },
+                           lessons: days.values.reduce(0) { $0 + $1.lessons }, activeDays: days.count, longestStreak: longest,
+                           topWord: top.map { word($0, p) })
+    }
+
     /// Bảng xếp hạng cần máy chủ (giai đoạn 2). Tạm thời chỉ hiện chính người học với XP tuần này.
     public func leaderboard() async throws -> [LeaderboardEntry] {
         let p = await store.load()
@@ -347,6 +389,24 @@ extension LocalRepository: ContentRepository {
     }
 
     public func trapPairs() async throws -> [TrapPair] { try await content.content().traps ?? [] }
+
+    public func recordTrap(id: String, correct: Bool) async throws {
+        guard !correct else { return }
+        try await store.update { p in var m = p.mixups ?? [:]; m[id, default: 0] += 1; p.mixups = m }
+    }
+
+    public func mixups() async throws -> [MixupEntry] {
+        let traps = try await content.content().traps ?? []
+        let counts = await store.load().mixups ?? [:]
+        return traps.compactMap { t in counts[t.id].map { MixupEntry(pair: t, misses: $0) } }.sorted { $0.misses > $1.misses }
+    }
+
+    public func offlineInfo() async throws -> OfflineContentInfo {
+        let c = try await content.content()
+        let bytes = (try? JSONEncoder().encode(c).count) ?? 0
+        return OfflineContentInfo(version: c.version, words: c.entries.count, units: c.units.count,
+                                  lessons: c.units.reduce(0) { $0 + $1.lessons.count }, articles: c.articles.count, bytes: bytes)
+    }
 
     public func hanzi() async throws -> [HanziInfo] {
         let c = try await content.content(); let p = await store.load()

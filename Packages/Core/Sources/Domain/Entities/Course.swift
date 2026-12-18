@@ -165,3 +165,44 @@ public struct HanziInfo: Hashable, Sendable, Identifiable {
         }
     }
 }
+
+/// Một bậc trong bài kiểm tra trình độ (ứng với một bộ từ của khoá học)
+public struct PlacementLevel: Hashable, Sendable {
+    public let unitID: String
+    public let title: String
+    public let questions: [Exercise]
+    public init(unitID: String, title: String, questions: [Exercise]) { self.unitID = unitID; self.title = title; self.questions = questions }
+}
+
+/// Một cặp bẫy người học từng chọn sai
+public struct MixupEntry: Hashable, Sendable, Identifiable {
+    public var id: String { pair.id }
+    public let pair: TrapPair
+    public let misses: Int
+    public init(pair: TrapPair, misses: Int) { self.pair = pair; self.misses = misses }
+}
+
+/// Thanh điệu tiếng Trung đọc từ dấu của pinyin
+public enum ToneMarks {
+    private static let marks: [Character: Int] = [
+        "ā": 1, "ē": 1, "ī": 1, "ō": 1, "ū": 1, "ǖ": 1, "á": 2, "é": 2, "í": 2, "ó": 2, "ú": 2, "ǘ": 2,
+        "ǎ": 3, "ě": 3, "ǐ": 3, "ǒ": 3, "ǔ": 3, "ǚ": 3, "à": 4, "è": 4, "ì": 4, "ò": 4, "ù": 4, "ǜ": 4,
+    ]
+    /// Thanh của các dấu xuất hiện trong pinyin, theo thứ tự (âm tiết không dấu = thanh nhẹ, bỏ qua)
+    public static func tones(_ pinyin: String) -> [Int] { pinyin.lowercased().compactMap { marks[$0] } }
+
+    /// Đường cao độ mẫu (vị trí 0…1, cao độ 1…5) cho dãy thanh
+    public static func contour(_ tones: [Int]) -> [(Double, Double)] {
+        guard !tones.isEmpty else { return [] }
+        let shapes: [Int: [Double]] = [1: [5, 5], 2: [3, 5], 3: [2, 1, 4], 4: [5, 1]]
+        let n = Double(tones.count)
+        return tones.enumerated().flatMap { i, t -> [(Double, Double)] in
+            let pts = shapes[t] ?? [3, 3]
+            return pts.enumerated().map { j, v in ((Double(i) + Double(j) / Double(max(pts.count - 1, 1)) * 0.9) / n, v) }
+        }
+    }
+
+    public static func name(_ tone: Int) -> String {
+        ["", "thanh 1 (ngang)", "thanh 2 (lên)", "thanh 3 (xuống rồi lên)", "thanh 4 (xuống)"][min(max(tone, 0), 4)]
+    }
+}

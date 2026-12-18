@@ -7,4 +7,5 @@ public protocol UserRepository: Sendable {
     func weeklyMinutes() async throws -> [Int]
     func badges() async throws -> [Badge]
     func leaderboard() async throws -> [LeaderboardEntry]
+    func yearSummary() async throws -> YearSummary
 }

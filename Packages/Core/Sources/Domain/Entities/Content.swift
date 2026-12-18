@@ -29,3 +29,11 @@ public struct DailyGame: Identifiable, Hashable, Sendable {
         self.id = id; self.kind = kind; self.title = title; self.source = source; self.score = score
     }
 }
+
+/// Nội dung đang có trên máy (học được khi không có mạng)
+public struct OfflineContentInfo: Hashable, Sendable {
+    public var version: Int; public var words: Int; public var units: Int; public var lessons: Int; public var articles: Int; public var bytes: Int
+    public init(version: Int, words: Int, units: Int, lessons: Int, articles: Int, bytes: Int) {
+        self.version = version; self.words = words; self.units = units; self.lessons = lessons; self.articles = articles; self.bytes = bytes
+    }
+}

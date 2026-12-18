@@ -17,16 +17,19 @@ public struct UseCases: Sendable {
     public let reminders: ReminderScheduler
     public let speech: SpeechService
     public let recognizer: SpeechRecognitionService
+    public let handwriting: HandwritingRecognitionService
 
     public init(auth: AuthRepository, user: UserRepository, learning: LearningRepository, vocabulary: VocabularyRepository,
                 content: ContentRepository, ai: AIRepository, tutors: TutorRepository, billing: BillingRepository,
                 preferences: PreferencesRepository, purchases: PurchaseService, reminders: ReminderScheduler, speech: SpeechService,
-                recognizer: SpeechRecognitionService) {
+                recognizer: SpeechRecognitionService, handwriting: HandwritingRecognitionService = NoHandwritingRecognizer()) {
         self.auth = auth; self.user = user; self.learning = learning; self.vocabulary = vocabulary
         self.content = content; self.ai = ai; self.tutors = tutors; self.billing = billing
         self.preferences = preferences; self.purchases = purchases; self.reminders = reminders; self.speech = speech
-        self.recognizer = recognizer
+        self.recognizer = recognizer; self.handwriting = handwriting
     }
+
+    public var recognizeHandwriting: RecognizeHandwritingUseCase { .init(recognizer: handwriting) }
 
     // Tài khoản
     public var signIn: SignInUseCase { .init(auth: auth) }
@@ -37,6 +40,7 @@ public struct UseCases: Sendable {
 
     // Người dùng
     public var getProfile: GetProfileUseCase { .init(user: user) }
+    public var getYearSummary: GetYearSummaryUseCase { .init(user: user) }
     public var getLearningStats: GetLearningStatsUseCase { .init(user: user) }
     public var getBadges: GetBadgesUseCase { .init(user: user) }
     public var getLeaderboard: GetLeaderboardUseCase { .init(user: user) }
@@ -68,6 +72,8 @@ public struct UseCases: Sendable {
     public var getGames: GetGamesUseCase { .init(content: content) }
     public var getGameWords: GetGameWordsUseCase { .init(content: content) }
     public var getHanzi: GetHanziUseCase { .init(content: content) }
+    public var getOfflineInfo: GetOfflineInfoUseCase { .init(content: content) }
+    public var placementTest: PlacementTestUseCase { .init(learning: learning, user: user) }
     public var getDailyGames: GetDailyGamesUseCase { .init(content: content) }
 
     // AI

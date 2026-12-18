@@ -3,37 +3,45 @@ import PresentationKit
 
 public struct MixupsView: View {
     @Environment(Router.self) private var router
-    public init() {}
-    private let pairs: [(String, String, String, String, String)] = [
-        ("勉強", "học tập", "勉强", "miễn cưỡng", "Nhầm 4 lần · gần nhất hôm qua"),
-        ("走る", "chạy", "走", "đi bộ", "Nhầm 2 lần"),
-        ("手紙", "lá thư", "手纸", "giấy vệ sinh", "Nhầm 1 lần · trong trò Cặp bẫy")]
+    @State private var viewModel: MixupsViewModel
+    public init(viewModel: MixupsViewModel) { _viewModel = State(initialValue: viewModel) }
 
     public var body: some View {
         TNScroll {
             TNHeader("Sổ nhầm lẫn chéo", size: 19, onBack: { router.pop() })
-            VStack(alignment: .leading, spacing: 4) {
-                Text("AI phát hiện 4 kiểu bạn hay nhầm giữa các ngôn ngữ").font(TNFont.ui(15, .bold))
-                Text("Dựa trên bài làm 30 ngày qua").font(TNFont.ui(13)).foregroundStyle(TNColor.ink2).padding(.bottom, 8)
-                Button { router.push(.review) } label: { TNIconLabel("Luyện 5 phút cho các lỗi này", icon: .bolt) }.buttonStyle(.tnAccent(TNColor.en, height: 48))
-            }
-            .tnCard(TNColor.enTint)
-            ForEach(pairs, id: \.0) { p in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) { half("NHẬT", .ja, p.0, p.1, TNFont.jp(22)); half("TRUNG", .zh, p.2, p.3, TNFont.zh(22)) }
-                    Text(p.4).font(TNFont.ui(12)).foregroundStyle(TNColor.ink3)
+            switch viewModel.state {
+            case .empty:
+                TNEmptyState(.check, tone: .success, title: "Chưa có lần nhầm nào", message: "Chơi Cặp bẫy Nhật – Trung; cặp nào bạn chọn sai sẽ được ghi vào đây để ôn lại.") {
+                    Button("Chơi Cặp bẫy") { router.push(.trapGame) }.buttonStyle(.tnPrimary)
                 }
-                .tnCard(padding: 10)
+            case .failed(let m):
+                TNEmptyState(.alert, tone: .warning, title: "Không tải được", message: m) {
+                    Button("Thử lại") { Task { await viewModel.load() } }.buttonStyle(.tnPrimary)
+                }
+            case .loaded:
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Bạn đã nhầm \(viewModel.entries.count) cặp chữ giữa tiếng Nhật và tiếng Trung").font(TNFont.ui(15, .bold))
+                    Text("Tổng \(viewModel.totalMisses) lần chọn sai trong trò Cặp bẫy").font(TNFont.ui(13)).foregroundStyle(TNColor.ink2).padding(.bottom, 8)
+                    Button { router.push(.trapGame) } label: { TNIconLabel("Luyện lại các cặp bẫy", icon: .bolt) }.buttonStyle(.tnAccent(TNColor.en, height: 48))
+                }
+                .tnCard(TNColor.enTint)
+                ForEach(viewModel.entries) { e in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            half("NHẬT", .ja, e.pair.japanese, e.pair.japaneseMeaning, TNFont.jp(22))
+                            half("TRUNG", .zh, e.pair.chinese, e.pair.chineseMeaning, TNFont.zh(22))
+                        }
+                        Text("Nhầm \(e.misses) lần").font(TNFont.ui(12)).foregroundStyle(TNColor.ink3)
+                        if let tip = e.pair.tip, !tip.isEmpty { Text(tip).font(TNFont.ui(13)).foregroundStyle(TNColor.ink2) }
+                    }
+                    .tnCard(padding: 10)
+                }
+            default:
+                ProgressView().frame(maxWidth: .infinity, minHeight: 200)
             }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Trật tự câu kiểu Trung trong câu Nhật").font(TNFont.ui(14, .bold))
-                (Text("私は食べる寿司").strikethrough().foregroundStyle(TNColor.jaInk) + Text(" → ") + Text("私は寿司を食べる").bold().foregroundStyle(TNColor.successInk))
-                    .font(TNFont.jp(15, .regular))
-                Text("Tiếng Nhật đặt động từ ở cuối câu · nhầm 3 lần").font(TNFont.ui(12)).foregroundStyle(TNColor.ink3)
-            }
-            .tnCard(padding: 12)
         }
         .tnScreen()
+        .task { await viewModel.load() }
     }
 
     private func half(_ l: String, _ t: TNTone, _ w: String, _ m: String, _ f: Font) -> some View {
@@ -45,6 +53,6 @@ public struct MixupsView: View {
 }
 
 #Preview {
-    NavigationStack { MixupsView() }
+    NavigationStack { MixupsView(viewModel: UseCases.preview.makeMixupsViewModel()) }
         .environment(Router())
 }

@@ -8,6 +8,6 @@ extension UseCases {
     public func makeWordDetailViewModel(id: String) -> WordDetailViewModel {
         .init(wordID: id, getWord: getWordDetail, saveWord: saveWord, speak: speakText)
     }
-    public func makeSearchResultsViewModel(query: String) -> SearchResultsViewModel { .init(query: query, searchWords: searchWords) }
+    public func makeSearchResultsViewModel(query: String) -> SearchResultsViewModel { .init(query: query, searchWords: searchWords, getArticles: getArticles) }
     public func makeAutoDecksViewModel() -> AutoDecksViewModel { .init(getAutoDecks: getAutoDecks, generateDeck: generateDeck) }
 }

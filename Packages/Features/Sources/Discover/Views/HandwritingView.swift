@@ -10,7 +10,7 @@ public struct HandwritingView: View {
     public var body: some View {
         TNScreenWithFooter {
             TNHeader("Viết để tra từ", size: 19, onBack: { router.pop() }) {
-                Text("Tự nhận Nhật/Trung").font(TNFont.ui(12, .semibold)).foregroundStyle(TNColor.ink2)
+                Text(viewModel.recognizing ? "Đang nhận dạng…" : "Tự nhận Nhật/Trung").font(TNFont.ui(12, .semibold)).foregroundStyle(TNColor.ink2)
             }
             ZStack(alignment: .topTrailing) {
                 RoundedRectangle(cornerRadius: 22, style: .continuous).fill(TNColor.surface)
@@ -32,31 +32,49 @@ public struct HandwritingView: View {
                 .padding(10)
             }
             .frame(height: 300)
+            .background(GeometryReader { g in Color.clear.onAppear { viewModel.canvas = g.size } })
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(TNColor.line))
             .accessibilityLabel("Ô viết tay")
-            HStack {
-                ForEach(viewModel.candidates, id: \.self) { c in
-                    Button { viewModel.candidate = c } label: {
-                        Text(c).font(TNFont.zh(28)).foregroundStyle(TNColor.ink).frame(width: 58, height: 58)
-                            .background(viewModel.candidate == c ? TNColor.enTint : TNColor.surface, in: RoundedRectangle(cornerRadius: 14))
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(viewModel.candidate == c ? TNColor.en : TNColor.lineStrong, lineWidth: viewModel.candidate == c ? 2 : 1))
+            if viewModel.candidates.isEmpty {
+                Text(viewModel.strokes.isEmpty ? "Viết một chữ Hán hoặc kana vào ô trên." : "Chưa nhận ra chữ — viết to, rõ từng nét hơn nhé.")
+                    .font(TNFont.ui(14)).foregroundStyle(TNColor.ink3)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(viewModel.candidates, id: \.self) { c in
+                            Button { Task { await viewModel.choose(c) } } label: {
+                                Text(c).font(TNFont.zh(28)).foregroundStyle(TNColor.ink).frame(minWidth: 58, minHeight: 58).padding(.horizontal, c.count > 1 ? 8 : 0)
+                                    .background(viewModel.candidate == c ? TNColor.enTint : TNColor.surface, in: RoundedRectangle(cornerRadius: 14))
+                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(viewModel.candidate == c ? TNColor.en : TNColor.lineStrong, lineWidth: viewModel.candidate == c ? 2 : 1))
+                            }
+                            .buttonStyle(.plain).accessibilityLabel("Chữ \(c)")
+                        }
                     }
-                    .buttonStyle(.plain)
-                    if c != viewModel.candidates.last { Spacer() }
                 }
             }
-            HStack(spacing: 16) {
-                Text(viewModel.candidate).font(TNFont.zh(60))
-                VStack(alignment: .leading, spacing: 6) {
-                    meaning("HÁN VIỆT", "MỘC · cây, gỗ", TNColor.warningInk)
-                    meaning("TRUNG", "mù", TNColor.zhInk)
-                    meaning("NHẬT", "き · モク", TNColor.jaInk)
-                    meaning("ANH", "tree, wood", TNColor.enInk)
+            if let c = viewModel.candidate {
+                if viewModel.results.isEmpty {
+                    Text("Chưa có từ nào chứa “\(c)” trong từ điển của Tam Ngữ.").font(TNFont.ui(14)).foregroundStyle(TNColor.ink3)
+                }
+                ForEach(viewModel.results) { w in
+                    HStack(alignment: .top, spacing: 16) {
+                        Text(w.chinese).font(TNFont.zh(40)).frame(minWidth: 64)
+                        VStack(alignment: .leading, spacing: 6) {
+                            if let hv = w.hanViet { meaning("HÁN VIỆT", "\(hv.uppercased()) · \(w.vietnamese)", TNColor.warningInk) } else { meaning("NGHĨA", w.vietnamese, TNColor.warningInk) }
+                            meaning("TRUNG", w.pinyin ?? w.chinese, TNColor.zhInk)
+                            meaning("NHẬT", w.japanese + (w.kana.map { $0 == w.japanese ? "" : " · \($0)" } ?? ""), TNColor.jaInk)
+                            meaning("ANH", w.english, TNColor.enInk)
+                            Button { Task { await viewModel.saveWord(w) } } label: {
+                                TNIconLabel(viewModel.savedIDs.contains(w.id) ? "Đã lưu" : "Lưu vào sổ từ", icon: viewModel.savedIDs.contains(w.id) ? .check : .plus)
+                            }
+                            .buttonStyle(.tnSmallSoft).disabled(viewModel.savedIDs.contains(w.id))
+                        }
+                    }
+                    .tnCard()
                 }
             }
-            .tnCard()
         } footer: {
-            Button {} label: { TNIconLabel("Lưu vào sổ từ vựng", icon: .plus) }.buttonStyle(.tnPrimary)
+            Button("Viết chữ khác") { viewModel.clear() }.buttonStyle(.tnOutline).disabled(viewModel.strokes.isEmpty)
         }
         .tnScreen()
     }

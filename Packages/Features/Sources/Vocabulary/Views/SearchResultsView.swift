@@ -34,13 +34,19 @@ public struct SearchResultsView: View {
                     .buttonStyle(.plain)
                 }
             }
-            TNSectionTitle("Trong bài đã đọc")
-            TNGroup {
-                Button { router.push(.reader(id: "gaotie")) } label: {
-                    TNRow("坐高铁去旅行", subtitle: "“…到了车站以后…” · HSK 3") { TNIconBox(text: "车", font: TNFont.zh(16), tone: .zh) }
-                        .foregroundStyle(TNColor.ink)
+            if !viewModel.articleHits.isEmpty {
+                TNSectionTitle("Trong bài đọc")
+                TNGroup {
+                    ForEach(viewModel.articleHits, id: \.article.id) { hit in
+                        Button { router.push(.reader(id: hit.article.id)) } label: {
+                            TNRow(hit.article.title, subtitle: "“\(hit.snippet.prefix(60))” · \(hit.article.level)") {
+                                TNIconBox(text: hit.article.glyph, font: TNFont.script(hit.article.language.script, 16), tone: hit.article.language.tone)
+                            }
+                            .foregroundStyle(TNColor.ink)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
-                .buttonStyle(.plain)
             }
         }
         .tnScreen()

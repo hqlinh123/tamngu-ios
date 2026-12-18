@@ -77,3 +77,12 @@ public struct RecognizeSpeechUseCase: Sendable {
     }
     public func stop() async -> String { await recognizer.stop() }
 }
+
+public struct PlacementTestUseCase: Sendable {
+    public let learning: LearningRepository
+    public let user: UserRepository
+    public init(learning: LearningRepository, user: UserRepository) { self.learning = learning; self.user = user }
+    public func language() async -> Language { (try? await user.profile().languages.first) ?? .english }
+    public func levels(language: Language) async throws -> [PlacementLevel] { try await learning.placementQuestions(language: language) }
+    public func apply(language: Language, unitIndex: Int) async throws { try await learning.applyPlacement(language: language, unitIndex: unitIndex) }
+}

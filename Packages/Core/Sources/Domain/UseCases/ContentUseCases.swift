@@ -28,11 +28,19 @@ public struct GetGameWordsUseCase: Sendable {
     public let content: ContentRepository
     public func execute(count: Int) async throws -> [Word] { try await content.gameWords(count: count) }
     public func traps() async throws -> [TrapPair] { try await content.trapPairs() }
+    public func record(trap id: String, correct: Bool) async { try? await content.recordTrap(id: id, correct: correct) }
+    public func mixups() async throws -> [MixupEntry] { try await content.mixups() }
     public init(content: ContentRepository) { self.content = content }
 }
 
 public struct GetHanziUseCase: Sendable {
     public let content: ContentRepository
     public func execute() async throws -> [HanziInfo] { try await content.hanzi() }
+    public init(content: ContentRepository) { self.content = content }
+}
+
+public struct GetOfflineInfoUseCase: Sendable {
+    public let content: ContentRepository
+    public func execute() async throws -> OfflineContentInfo { try await content.offlineInfo() }
     public init(content: ContentRepository) { self.content = content }
 }

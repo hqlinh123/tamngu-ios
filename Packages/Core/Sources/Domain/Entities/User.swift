@@ -43,3 +43,15 @@ public struct LeaderboardEntry: Identifiable, Hashable, Sendable {
     public var rank: Int; public var name: String; public var xp: Int; public var isMe: Bool
     public init(rank: Int, name: String, xp: Int, isMe: Bool = false) { self.rank = rank; self.name = name; self.xp = xp; self.isMe = isMe }
 }
+
+/// Tổng kết năm học (màn "Năm của bạn")
+public struct YearSummary: Hashable, Sendable {
+    public var year: Int; public var name: String
+    public var wordsLearned: Int; public var minutes: Int; public var lessons: Int; public var activeDays: Int; public var longestStreak: Int
+    /// Từ ôn nhiều nhất
+    public var topWord: Word?
+    public init(year: Int, name: String, wordsLearned: Int, minutes: Int, lessons: Int, activeDays: Int, longestStreak: Int, topWord: Word?) {
+        self.year = year; self.name = name; self.wordsLearned = wordsLearned; self.minutes = minutes; self.lessons = lessons
+        self.activeDays = activeDays; self.longestStreak = longestStreak; self.topWord = topWord
+    }
+}

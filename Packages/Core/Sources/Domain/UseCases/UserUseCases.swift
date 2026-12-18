@@ -42,3 +42,9 @@ public struct LearningPreferencesUseCase: Sendable {
     public func save(_ value: LearningPreferences) { preferences.saveLearningPreferences(value) }
     public init(preferences: PreferencesRepository) { self.preferences = preferences }
 }
+
+public struct GetYearSummaryUseCase: Sendable {
+    public let user: UserRepository
+    public func execute() async throws -> YearSummary { try await user.yearSummary() }
+    public init(user: UserRepository) { self.user = user }
+}

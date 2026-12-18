@@ -29,12 +29,12 @@ public struct WordDetailView: View {
                     .buttonStyle(.plain).accessibilityLabel("Nghe \(viewModel.word.english)")
                 }
                 Text([viewModel.word.ipa, viewModel.word.partOfSpeech, viewModel.word.level].compactMap { $0 }.joined(separator: " · ")).font(TNFont.ui(16)).foregroundStyle(TNColor.ink3)
-                Text("nhà ga, trạm").font(TNFont.ui(22, .semibold)).foregroundStyle(TNColor.enInk).padding(.top, 6)
+                Text(viewModel.word.vietnamese).font(TNFont.ui(22, .semibold)).foregroundStyle(TNColor.enInk).padding(.top, 6)
             }
             TNGroup {
                 equivalent("JP", .ja, viewModel.word.japanese, "\(viewModel.word.kana ?? "") · \(viewModel.word.romaji ?? "")", font: TNFont.jp(18), lang: .japanese)
                 equivalent("ZH", .zh, viewModel.word.chinese, viewModel.word.pinyin ?? "", font: TNFont.zh(18), lang: .chinese)
-                equivalent("Vi", .warning, viewModel.word.hanViet ?? "", "Hán Việt của 站 (trạm)", font: TNFont.ui(18), lang: nil)
+                if let hv = viewModel.word.hanViet, !hv.isEmpty { equivalent("Vi", .warning, hv, "Âm Hán Việt của \(viewModel.word.chinese)", font: TNFont.ui(18), lang: nil) }
             }
             TNSectionTitle("Ví dụ")
             VStack(alignment: .leading, spacing: 12) {

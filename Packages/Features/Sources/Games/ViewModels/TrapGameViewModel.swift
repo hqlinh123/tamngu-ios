@@ -47,6 +47,7 @@ public final class TrapGameViewModel {
         guard picked == nil else { return }
         picked = option
         if option == answer { correctCount += 1 }
+        if let id = current?.id { let ok = option == answer; Task { await words.record(trap: id, correct: ok) } }
     }
 
     public func next() {

@@ -77,6 +77,8 @@ public struct LearnerProgress: Codable, Hashable, Sendable {
     /// Thông tin tài khoản lấy từ máy chủ (nil khi chưa đăng nhập)
     public var premiumUntil: Date?
     public var referralCode: String?
+    /// Số lần chọn sai từng cặp bẫy Nhật – Trung (sổ nhầm lẫn chéo)
+    public var mixups: [String: Int]?
 
     public init(name: String = "Bạn", email: String = "", createdAt: Date = .now, dailyGoalMinutes: Int = 20,
                 languages: [Language] = [.english], totalXP: Int = 0, activity: [String: DayActivity] = [:],
@@ -95,6 +97,12 @@ public enum DayKey {
     public static func key(for date: Date, calendar: Calendar = .current) -> String {
         let c = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+    /// Ngày từ khoá yyyy-MM-dd
+    public static func date(_ key: String, calendar: Calendar = .current) -> Date? {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 }
 
@@ -163,6 +171,11 @@ extension LearnerProgress {
         }
         for id in other.savedWords where !r.savedWords.contains(id) { r.savedWords.append(id) }
         for lang in other.languages where !r.languages.contains(lang) { r.languages.append(lang) }
+        if let theirs = other.mixups {
+            var m = mixups ?? [:]
+            for (id, n) in theirs { m[id] = max(n, m[id] ?? 0) }
+            r.mixups = m
+        }
         return r
     }
 }

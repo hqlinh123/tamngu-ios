@@ -23,6 +23,9 @@ public struct MockRepository: AuthRepository, UserRepository, LearningRepository
     public func weeklyMinutes() async throws -> [Int] { SampleData.weeklyMinutes }
     public func badges() async throws -> [Badge] { SampleData.badges }
     public func leaderboard() async throws -> [LeaderboardEntry] { SampleData.leaderboard }
+    public func yearSummary() async throws -> YearSummary {
+        YearSummary(year: 2026, name: SampleData.user.name, wordsLearned: 420, minutes: 3900, lessons: 160, activeDays: 190, longestStreak: 38, topWord: SampleData.words.first)
+    }
 
     // Learning
     public func currentLesson(for language: Language) async throws -> Lesson { SampleData.currentLesson }
@@ -39,6 +42,11 @@ public struct MockRepository: AuthRepository, UserRepository, LearningRepository
                              exercises: ExerciseGenerator.make(lessonID: lessonID, language: .japanese, lessonWords: Array(entries), pool: pool),
                              words: entries.map(\.word))
     }
+    public func placementQuestions(language: Language) async throws -> [PlacementLevel] {
+        let s = try await session(lessonID: "preview")
+        return [PlacementLevel(unitID: "u1", title: "Chào hỏi", questions: s.exercises.filter { $0.kind == .chooseMeaning })]
+    }
+    public func applyPlacement(language: Language, unitIndex: Int) async throws {}
     public func complete(session: LessonSession, correct: Int, minutes: Int) async throws -> LessonResult {
         let total = max(1, session.exercises.count)
         return LessonResult(xp: ExerciseGrader.xp(correct: correct, total: total), accuracy: Double(correct) / Double(total),
@@ -76,6 +84,9 @@ public struct MockRepository: AuthRepository, UserRepository, LearningRepository
     public func games() async throws -> [GameInfo] { SampleData.games }
     public func dailyGames() async throws -> [DailyGame] { SampleData.dailyGames }
     public func gameWords(count: Int) async throws -> [Word] { Array(SampleData.words.prefix(count)) }
+    public func recordTrap(id: String, correct: Bool) async throws {}
+    public func mixups() async throws -> [MixupEntry] { try await trapPairs().prefix(2).map { MixupEntry(pair: $0, misses: 2) } }
+    public func offlineInfo() async throws -> OfflineContentInfo { OfflineContentInfo(version: 3, words: 48, units: 6, lessons: 12, articles: 3, bytes: 96_000) }
     public func hanzi() async throws -> [HanziInfo] { HanziInfo.build(from: SampleData.words.map { VocabularyEntry(word: $0, sentences: [:]) }) }
     public func trapPairs() async throws -> [TrapPair] {
         [TrapPair(id: "tegami", japanese: "手紙", japaneseReading: "てがみ", japaneseMeaning: "lá thư", chinese: "手纸", chineseReading: "shǒuzhǐ", chineseMeaning: "giấy vệ sinh"),

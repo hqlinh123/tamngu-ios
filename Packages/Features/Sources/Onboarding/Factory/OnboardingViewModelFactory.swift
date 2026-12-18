@@ -5,5 +5,5 @@ import PresentationKit
 @MainActor
 extension UseCases {
     public func makeLanguagePickViewModel() -> LanguagePickViewModel { .init(preferences: learningPreferences) }
-    public func makePlacementTestViewModel() -> PlacementTestViewModel { .init() }
+    public func makePlacementTestViewModel() -> PlacementTestViewModel { .init(test: placementTest) }
 }

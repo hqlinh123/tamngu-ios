@@ -33,28 +33,33 @@ jobs:
       - name: Test package Core (Domain, DataLayer, MockData)
         working-directory: Packages/Core
         run: |
-          set -o pipefail
+          status=0
           xcodebuild test -scheme Core-Package \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            -skipPackagePluginValidation 2>&1 | tee ../../core-test.log | grep -E "error:|warning: .*public|Test Suite|Executed|passed|failed|\*\* " || true
-          test ${PIPESTATUS[0]} -eq 0
+            -skipPackagePluginValidation > ../../core-test.log 2>&1 || status=$?
+          grep -E "error:|Executed|\*\* " ../../core-test.log | sort -u | head -80 || true
+          exit $status
 
       - name: Test package Features (ViewModel)
+        if: always() && steps.sim.outcome == 'success'
         working-directory: Packages/Features
         run: |
-          set -o pipefail
+          status=0
           xcodebuild test -scheme Features-Package \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            -skipPackagePluginValidation 2>&1 | tee ../../features-test.log | grep -E "error:|Test Suite|Executed|passed|failed|\*\* " || true
-          test ${PIPESTATUS[0]} -eq 0
+            -skipPackagePluginValidation > ../../features-test.log 2>&1 || status=$?
+          grep -E "error:|Executed|\*\* " ../../features-test.log | sort -u | head -80 || true
+          exit $status
 
       - name: Build app TamNgu
+        if: always() && steps.sim.outcome == 'success'
         run: |
-          set -o pipefail
+          status=0
           xcodebuild build -project TamNgu.xcodeproj -scheme TamNgu \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee app-build.log | grep -E "error:|\*\* " || true
-          test ${PIPESTATUS[0]} -eq 0
+            CODE_SIGNING_ALLOWED=NO > app-build.log 2>&1 || status=$?
+          grep -E "error:|\*\* " app-build.log | sort -u | head -80 || true
+          exit $status
 
       - name: Tóm tắt lỗi
         if: always()

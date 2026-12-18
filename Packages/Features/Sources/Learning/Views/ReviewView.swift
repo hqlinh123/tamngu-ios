@@ -17,8 +17,10 @@ public struct ReviewView: View {
             ZStack(alignment: .top) {
                 RoundedRectangle(cornerRadius: 28, style: .continuous).fill(TNColor.line).padding(.horizontal, 20)
                 RoundedRectangle(cornerRadius: 28, style: .continuous).fill(TNColor.track).padding(.horizontal, 10).padding(.top, 10)
-                if let word = viewModel.word { FlashCard(word: word) { Task { await viewModel.speakCurrent() } } }
-                    .padding(.top, 20)
+                if let word = viewModel.word {
+                    FlashCard(word: word) { Task { await viewModel.speakCurrent() } }
+                        .padding(.top, 20)
+                }
             }
             .frame(height: 460)
             Spacer(minLength: 0)

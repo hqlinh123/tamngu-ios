@@ -161,7 +161,31 @@ public enum ExerciseGrader {
             return normalize(response, exercise.language) == normalize(exercise.answer, exercise.language)
         case .speaking:
             return similarity(response, exercise.answer, language: exercise.language) >= speakingThreshold
+                && missedWords(exercise, response: response).isEmpty
         }
+    }
+
+    /// Từ phụ tiếng Anh: nói thiếu/sai vẫn chấp nhận (máy nhận dạng hay nuốt các từ này)
+    static let englishFunctionWords: Set<String> = [
+        "a", "an", "the", "is", "are", "am", "was", "were", "be", "been", "to", "of", "in", "on", "at", "and", "or",
+        "it", "its", "i", "you", "he", "she", "we", "they", "me", "him", "us", "them", "my", "your", "his", "her",
+        "our", "their", "this", "that", "do", "does", "did", "for", "with", "so", "but", "as", "by", "from",
+    ]
+
+    /// Từ chính (tiếng Anh) trong câu mẫu mà người học chưa nói đúng. Rỗng với tiếng Nhật/Trung.
+    /// Một từ được tính là đã nói nếu câu nghe được có từ giống ≥ 75% (chấp nhận lệch nhẹ như "parks").
+    public static func missedWords(_ exercise: Exercise, response: String) -> [String] {
+        guard exercise.language == .english else { return [] }
+        let heard = normalize(response, .english).split(separator: " ").map(String.init)
+        return normalize(exercise.answer, .english).split(separator: " ").map(String.init)
+            .filter { !englishFunctionWords.contains($0) }
+            .filter { word in !heard.contains { wordSimilarity($0, word) >= 0.75 } }
+    }
+
+    static func wordSimilarity(_ a: String, _ b: String) -> Double {
+        let u = a.map(String.init), v = b.map(String.init)
+        guard !u.isEmpty || !v.isEmpty else { return 1 }
+        return 1 - Double(levenshtein(u, v)) / Double(max(u.count, v.count))
     }
 
     /// Bỏ dấu câu, chữ hoa, khoảng trắng thừa

@@ -61,6 +61,20 @@ public final class LessonViewModel {
     public var isChecked: Bool { if case .checked = phase { return true }; return false }
     public var lastCorrect: Bool { phase == .checked(correct: true) }
 
+    /// Bài nói sai: những từ chính chưa nói đúng (để gợi ý người học)
+    public var missedWords: [String] {
+        guard let e = exercise, e.kind == .speaking, !transcript.isEmpty else { return [] }
+        return ExerciseGrader.missedWords(e, response: transcript)
+    }
+
+    /// Dòng giải thích dưới kết quả
+    public var feedbackDetail: String? {
+        let hint = exercise?.hint
+        guard !lastCorrect, !missedWords.isEmpty else { return hint }
+        let missed = "Chưa nói đúng: " + missedWords.joined(separator: ", ")
+        return [missed, hint].compactMap { $0 }.joined(separator: "\n")
+    }
+
     /// Câu trả lời hiện tại dạng chuỗi để chấm
     public var response: String {
         guard let e = exercise else { return "" }

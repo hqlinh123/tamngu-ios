@@ -201,7 +201,7 @@ public struct LessonView: View {
         if viewModel.isChecked {
             FeedbackSheet(correct: viewModel.lastCorrect,
                           answer: viewModel.lastCorrect ? nil : viewModel.correctAnswerText,
-                          detail: e.hint,
+                          detail: viewModel.feedbackDetail,
                           xpText: viewModel.lastCorrect ? "+1 XP" : nil) {
                 Task { await viewModel.next() }
             }

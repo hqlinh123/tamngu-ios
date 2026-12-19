@@ -129,6 +129,18 @@ final class LearningLogicTests: XCTestCase {
         XCTAssertFalse(ExerciseGrader.isCorrect(e, response: "could you call a taxi"))
     }
 
+    func testSpeakingNeedsKeyWords() {
+        let e = Exercise(id: "s", kind: .speaking, language: .english, wordID: "w",
+                         prompt: "The child is playing in the park.", answer: "The child is playing in the park.")
+        // Sai 2 từ chính → chưa đúng dù 6/8 từ trùng
+        XCTAssertFalse(ExerciseGrader.isCorrect(e, response: "The dial is playing in the back"))
+        XCTAssertEqual(ExerciseGrader.missedWords(e, response: "The dial is playing in the back"), ["child", "park"])
+        // Nuốt từ phụ / lệch nhẹ vẫn đúng
+        XCTAssertTrue(ExerciseGrader.isCorrect(e, response: "the child is playing in the park"))
+        XCTAssertTrue(ExerciseGrader.isCorrect(e, response: "child is playing in the park"))
+        XCTAssertTrue(ExerciseGrader.isCorrect(e, response: "The child is playing in the parks"))
+    }
+
     func testSpeakingSimilarity() {
         XCTAssertEqual(ExerciseGrader.similarity("I like the dog", "I like the dog.", language: .english), 1)
         XCTAssertGreaterThanOrEqual(ExerciseGrader.similarity("I like dog", "I like the dog", language: .english), 0.7)

@@ -1,0 +1,26 @@
+run: 50436542761  commit: 1de11b4d3b5e69d556c87b7fcf0b328cffa1eba9
+===== core-test.log
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.029 (0.031) seconds
+	 Executed 15 tests, with 0 failures (0 unexpected) in 1.998 (8.099) seconds
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.283 (0.294) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.358 (0.360) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.022 (0.659) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.025 (0.027) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.041 (0.044) seconds
+	 Executed 33 tests, with 0 failures (0 unexpected) in 0.414 (0.443) seconds
+	 Executed 33 tests, with 0 failures (0 unexpected) in 0.414 (0.444) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.432 (0.434) seconds
+	 Executed 43 tests, with 0 failures (0 unexpected) in 4.511 (15.099) seconds
+	 Executed 43 tests, with 0 failures (0 unexpected) in 4.511 (15.101) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 1.126 (4.734) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.480 (0.482) seconds
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.027 (0.040) seconds
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.103 (0.106) seconds
+** TEST SUCCEEDED **
+===== features-test.log
+	 Executed 12 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.964 (1.001) seconds
+	 Executed 12 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.964 (1.003) seconds
+	 Executed 12 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.964 (1.005) seconds
+** TEST SUCCEEDED **
+===== app-build.log
+** BUILD SUCCEEDED **
